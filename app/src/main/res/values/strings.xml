@@ -1,3 +1,152 @@
 <resources>
-    <string name="app_name">Claude Usage</string>
+    <string name="app_name">Tidemark</string>
+    <string name="widget_description">Uso de Claude e Codex</string>
+
+    <string name="nav_usage">Uso</string>
+    <string name="nav_accounts">Contas</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <string name="usage_title">Seu uso</string>
+    <string name="usage_window_current">Janela atual</string>
+    <string name="usage_window_weekly">Acumulado semanal</string>
+    <string name="usage_available">%1$d%% disponível</string>
+    <string name="usage_watch_title">Uso no relógio</string>
+    <string name="usage_watch_body">Ajuste o Tile e os alertas do Wear OS.</string>
+    <string name="usage_refreshing_data">Atualizando dados…</string>
+    <string name="usage_connect_title">Conecte o %1$s</string>
+    <string name="usage_connect_body">Veja o consumo e o tempo até a próxima renovação em um só lugar.</string>
+    <string name="usage_connect_action">Conectar %1$s</string>
+    <string name="usage_empty_title">Seus limites aparecem aqui</string>
+    <string name="usage_empty_body">Sua conta está conectada. Atualize para consultar o consumo e as próximas renovações.</string>
+    <string name="usage_refresh_action">Atualizar uso</string>
+    <string name="usage_refreshing">Atualizando…</string>
+    <string name="usage_refresh_content_description">Atualizar uso do %1$s</string>
+    <string name="usage_window_content_description">Uso de %1$s</string>
+    <string name="usage_updated_now">Atualizado agora</string>
+    <string name="usage_updated_minutes">Atualizado há %1$d min</string>
+    <string name="usage_active_account_note">A conta selecionada aparece no widget, no Tile e nas complicações.</string>
+
+    <string name="status_signed_out">Seus limites, em um olhar.</string>
+    <string name="status_no_usage">Consulte seus limites para começar.</string>
+    <string name="status_limit_reached">Limite atingido</string>
+    <string name="status_near_limit">Perto do limite</string>
+    <string name="status_watch_consumption">Fique de olho no consumo</string>
+    <string name="status_within_limits">Dentro dos limites</string>
+    <string name="status_usage_refreshed">Uso atualizado.</string>
+    <string name="status_updating_usage">Atualizando uso…</string>
+    <string name="status_refresh_failed">Não foi possível atualizar o uso.</string>
+    <string name="status_tile_synced">Ajuste do Tile sincronizado.</string>
+    <string name="status_high_usage_on">Alertas de uso elevado ativados.</string>
+    <string name="status_high_usage_off">Alertas de uso elevado desativados.</string>
+    <string name="status_renewal_on">Avisos de renovação ativados.</string>
+    <string name="status_renewal_off">Avisos de renovação desativados.</string>
+    <string name="status_connecting">Conectando…</string>
+    <string name="status_account_disconnected">Conta %1$s desconectada.</string>
+
+    <string name="accounts_title">Suas contas</string>
+    <string name="accounts_subtitle">Cada serviço, no mesmo lugar.</string>
+    <string name="accounts_claude_token_saved">Claude Code · token OAuth salvo neste telefone</string>
+    <string name="accounts_claude_no_token">Claude Code · nenhum token salvo neste telefone</string>
+    <string name="accounts_codex_plan">ChatGPT %1$s</string>
+    <string name="accounts_codex_disconnected">ChatGPT · conecte sua conta para acompanhar o uso</string>
+    <string name="accounts_connect_claude">Conectar Claude</string>
+    <string name="accounts_connect_codex">Conectar Codex</string>
+    <string name="accounts_add">Adicionar conta %1$s</string>
+    <string name="accounts_reconnect">Reconectar</string>
+    <string name="accounts_rename">Renomear</string>
+    <string name="accounts_rename_title">Nome da conta</string>
+    <string name="accounts_rename_label">Nome</string>
+    <string name="accounts_rename_save">Salvar</string>
+    <string name="accounts_disconnect_title">Desconectar %1$s?</string>
+    <string name="accounts_privacy_title">Suas credenciais ficam com você.</string>
+    <string name="accounts_privacy_body">O telefone guarda as credenciais e envia ao relógio apenas os dados de uso.</string>
+    <string name="accounts_connected">Conectado</string>
+    <string name="accounts_disconnected">Não conectado</string>
+    <string name="accounts_view_usage">Ver consumo</string>
+    <string name="accounts_disconnect">Desconectar</string>
+    <string name="accounts_keep_connected">Manter conectado</string>
+    <string name="accounts_disconnect_claude_body">O token salvo neste telefone será apagado e o uso deixa de ser atualizado.</string>
+    <string name="accounts_disconnect_codex_body">O uso do Codex deixa de aparecer no telefone e no relógio. Sua conta ChatGPT continua ativa em outros lugares.</string>
+
+    <string name="settings_title">Do seu jeito</string>
+    <string name="settings_subtitle">Pequenos ajustes para o seu ritmo.</string>
+    <string name="settings_language_section">Idioma</string>
+    <string name="settings_language_helper">Vale para o celular e o relógio.</string>
+    <string name="settings_watch_section">No relógio</string>
+    <string name="settings_tile_title">Janela de 7 dias no Tile</string>
+    <string name="settings_tile_helper_two">Com as duas contas, o anel interno mostra o Codex.</string>
+    <string name="settings_tile_helper_one">Inclua os 7 dias quando houver uma só conta conectada.</string>
+    <string name="settings_alerts_section">Sem surpresas</string>
+    <string name="settings_high_alerts_title">Alertas de uso elevado</string>
+    <string name="settings_high_alerts_helper">Avise quando uma janela atingir 90% de uso.</string>
+    <string name="settings_renewal_title">Avisar quando o limite renovar</string>
+    <string name="settings_renewal_helper">Notifique quando uma janela de 5 horas ou 7 dias que você usou voltar a zero.</string>
+    <string name="settings_exact_alarm_note">Sem a permissão de alarmes, o Android pode atrasar o aviso de renovação em até 1 hora.</string>
+    <string name="settings_allow_exact_alarms">Permitir aviso na hora certa</string>
+    <string name="settings_alert_example_title">Exemplo de alerta</string>
+    <string name="settings_alert_example_headline">Hora de ficar de olho.</string>
+    <string name="settings_alert_example_body">Uma janela de uso atingiu 90% do limite.</string>
+    <string name="settings_applied_note">Os ajustes são aplicados automaticamente.</string>
+
+    <string name="language_system">Sistema</string>
+
+    <string name="claude_login_title">Conectar Claude</string>
+    <string name="claude_login_intro_manual">Cole o token OAuth do Claude Code. Ele fica só neste telefone e nunca é enviado ao relógio.</string>
+    <string name="claude_login_intro">Autorize este telefone na página do Claude, copie o código que ela mostra e cole abaixo. O login fica só neste telefone; o relógio recebe apenas os dados de uso.</string>
+    <string name="claude_login_open_page">Abrir página do Claude</string>
+    <string name="claude_login_token_label">Token OAuth</string>
+    <string name="claude_login_code_label">Código</string>
+    <string name="claude_login_save">Salvar no telefone</string>
+    <string name="claude_login_connect">Conectar</string>
+    <string name="claude_login_browser_mode">Entrar pelo navegador</string>
+    <string name="claude_login_manual_mode">Colar token manualmente</string>
+    <string name="claude_login_failed">Não foi possível entrar no Claude.</string>
+
+    <string name="codex_login_title">Conectar Codex</string>
+    <string name="codex_login_intro">Autorize este telefone na página da OpenAI com o código abaixo. O relógio recebe apenas os dados de uso.</string>
+    <string name="codex_login_requesting">Solicitando código de acesso…</string>
+    <string name="codex_login_device_code">Código do dispositivo</string>
+    <string name="codex_login_copy_code">Copiar código</string>
+    <string name="codex_login_open_page">Abrir página</string>
+    <string name="codex_login_cancel">Cancelar</string>
+    <string name="codex_login_code_copied">Código copiado. Aprove na página da OpenAI e volte a este app.</string>
+    <string name="codex_login_code_expired">Código expirado. Tente de novo.</string>
+    <string name="codex_login_failed">Não foi possível entrar no Codex.</string>
+
+    <string name="renewal_in">Renova em %1$s</string>
+    <string name="renewal_awaiting">Aguardando renovação</string>
+    <string name="renewal_unknown">Horário de renovação indisponível</string>
+    <string name="window_5h">5 horas</string>
+    <string name="window_7d">7 dias</string>
+
+    <string name="widget_set_up">Configure no telefone</string>
+    <string name="widget_waiting_data">Aguardando dados</string>
+    <string name="widget_renews_in">Renova em\n%1$s</string>
+    <string name="widget_reset_placeholder">Renova em\n--</string>
+
+    <string name="notification_high_usage_channel">Alertas de uso</string>
+    <string name="notification_renewal_channel">Renovação de limite</string>
+    <string name="notification_high_usage_title">Hora de ficar de olho</string>
+    <string name="notification_renewed_title_5h">%1$s: limite de 5 horas renovado</string>
+    <string name="notification_renewed_title_7d">%1$s: limite de 7 dias renovado</string>
+    <string name="notification_renewed_text">Você tinha usado %1$d%%. Já pode voltar a usar.</string>
+
+    <string name="error_claude_login_http">Login do Claude indisponível (HTTP %1$d)</string>
+    <string name="error_claude_login_incomplete">Resposta de login do Claude incompleta.</string>
+    <string name="error_claude_code_empty">Cole o código mostrado pela página do Claude.</string>
+    <string name="error_claude_code_state">Código de outra tentativa de login. Abra a página de novo.</string>
+    <string name="error_claude_login_rejected">Login do Claude recusado ou expirado. Entre de novo.</string>
+    <string name="error_claude_token_required">Token OAuth obrigatório.</string>
+    <string name="error_claude_token_rejected">Token OAuth recusado pela Anthropic.</string>
+    <string name="error_claude_usage_forbidden">Token OAuth sem permissão para acessar o uso do Claude.</string>
+    <string name="error_claude_headers_missing">Resposta da Anthropic sem os cabeçalhos de uso (HTTP %1$d).</string>
+    <string name="error_codex_sign_in_required">Entre no Codex.</string>
+    <string name="error_codex_login_incomplete">Resposta de login do Codex incompleta.</string>
+    <string name="error_codex_signin_unavailable">Login do Codex indisponível (HTTP %1$d).</string>
+    <string name="error_codex_signin_failed">Falha no login do Codex (HTTP %1$d).</string>
+    <string name="error_codex_signin_expired">Login do Codex expirado. Entre de novo.</string>
+    <string name="error_codex_token_failed">Falha ao obter o token do Codex (HTTP %1$d).</string>
+    <string name="error_codex_usage_unavailable">Uso do Codex indisponível (HTTP %1$d).</string>
+    <string name="error_codex_rejected">O Codex recusou o login renovado.</string>
+    <string name="error_codex_refresh_failed">Falha ao atualizar o uso do Codex.</string>
 </resources>

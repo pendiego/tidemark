@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tidemark - AI Limits Tracker</title>
+<meta name="description" content="Acompanhe os limites de 5 horas e semanais do Claude Code e do Codex no celular Android, no widget, no relógio Wear OS, no Tile e nas complicações.">
+<link rel="canonical" href="https://pendiego.github.io/tidemark/pt/">
+<link rel="alternate" hreflang="en" href="https://pendiego.github.io/tidemark/"><link rel="alternate" hreflang="pt-BR" href="https://pendiego.github.io/tidemark/pt/"><link rel="alternate" hreflang="x-default" href="https://pendiego.github.io/tidemark/">
+<meta property="og:type" content="website"><meta property="og:title" content="tidemark - AI Limits Tracker"><meta property="og:description" content="Acompanhe os limites de 5 horas e semanais do Claude Code e do Codex no celular Android, no widget, no relógio Wear OS, no Tile e nas complicações."><meta property="og:url" content="https://pendiego.github.io/tidemark/pt/">
+<meta property="og:image" content="https://pendiego.github.io/tidemark/images/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:locale" content="pt_BR"><meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#F5F4ED">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Tidemark", "alternateName": "Claude Usage Companion", "description": "Acompanhe os limites de 5 horas e semanais do Claude Code e do Codex no celular Android, no widget, no relógio Wear OS, no Tile e nas complicações.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Android 8.0+, Wear OS 3+", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "screenshot": ["https://pendiego.github.io/tidemark/images/phone-usage.png", "https://pendiego.github.io/tidemark/images/wear-ring.png", "https://pendiego.github.io/tidemark/images/wear-tile.png"], "inLanguage": "pt-BR", "url": "https://pendiego.github.io/tidemark/pt/"}</script>
+<style>*{box-sizing:border-box}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:#F5F4ED;color:#141413;font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:1120px;margin:0 auto;padding:0 24px}
+h1,h2,h3,.brand{font-family:"Noto Serif",Georgia,"Times New Roman",serif;font-weight:500;text-wrap:balance}
+h1{font-size:clamp(36px,5.2vw,60px);line-height:1.08;letter-spacing:-.02em;margin:0 0 16px}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.15;letter-spacing:-.01em;margin:0 0 16px}
+h2::before{content:"";display:block;width:32px;height:3px;border-radius:2px;background:#C96442;margin-bottom:20px}
+h3{font-size:19px;line-height:1.3;margin:0 0 6px}
+p{margin:0 0 12px;max-width:60ch;text-wrap:pretty}
+img{display:block;max-width:100%;height:auto}
+a{color:#A9502F;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible{outline:2px solid #A9502F;outline-offset:3px;border-radius:4px}
+.skip{position:absolute;left:24px;top:-48px;background:#141413;color:#FAF9F5;padding:8px 14px;border-radius:6px;z-index:1}
+.skip:focus{top:12px}
+header{display:flex;justify-content:space-between;align-items:center;padding:20px 0}
+header a{color:#5E5D59}
+.brand{display:flex;align-items:center;gap:10px;font-size:24px}
+.hero{display:grid;gap:48px;align-items:center;padding:32px 0 72px}
+.tag{color:#5E5D59;font-size:20px;margin:0 0 28px}
+.cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px}
+.btn{display:inline-block;background:#A9502F;color:#FAF9F5;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;box-shadow:0 1px 0 rgba(61,45,30,.2);transition:transform .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 8px 20px -8px rgba(169,80,47,.6)}
+.btn:active{transform:translateY(1px);box-shadow:none}
+.surfaces{list-style:none;padding:0;margin:32px 0 0;display:flex;flex-wrap:wrap;color:#5E5D59;font-size:15px}
+.surfaces li+li::before{content:"·";margin:0 10px;color:#B0AEA5}
+.phone{aspect-ratio:1080/2240;object-fit:cover;object-position:bottom;border-radius:28px;border:1px solid #DEDCD2;background:#FAF9F5;box-shadow:0 30px 60px -24px rgba(61,45,30,.28)}
+.watch{border-radius:50%;background:#141413;box-shadow:0 24px 48px -16px rgba(61,45,30,.35)}
+.shots{position:relative;width:min(100%,360px);margin:0 auto}
+.shots .phone{width:72%;margin-left:auto}
+.shots .watch{position:absolute;left:0;bottom:10%;width:46%;box-shadow:0 0 0 6px #F5F4ED,0 24px 48px -16px rgba(61,45,30,.35)}
+.row{display:grid;gap:32px;align-items:center;padding:40px 0 48px;border-top:1px solid #DEDCD2}
+.media{display:flex;justify-content:center;gap:24px}
+.media>.phone{width:min(100%,240px)}
+.media>.watch{width:min(100%,240px)}
+.pair>.watch{width:min(47%,240px)}
+.faq{display:grid;gap:32px 48px;padding:64px 0 0;border-top:1px solid #DEDCD2}
+.faq h2{grid-column:1/-1;margin:0}
+code{background:#FAF9F5;border:1px solid #DEDCD2;padding:1px 5px;border-radius:4px;font-size:.9em;overflow-wrap:anywhere}
+footer{border-top:1px solid #DEDCD2;margin-top:72px;padding:24px 0 40px;color:#5E5D59;font-size:14px}
+footer p{max-width:none}
+@media(min-width:860px){.hero{grid-template-columns:1.05fr .95fr;gap:64px;padding:48px 0 96px}.shots{width:min(100%,440px)}.row{grid-template-columns:1fr 1fr;gap:72px;padding:96px 0 104px}.media>.phone{width:min(100%,320px)}.flip>:last-child{order:-1}.faq{grid-template-columns:1fr 1fr}}
+.js .reveal{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+.js .reveal.in{opacity:1;transform:none}</style></head><body><a class="skip" href="#main">Pular para o conteúdo</a><div class="w">
+<header><span class="brand"><svg width="24" height="28" viewBox="0 0 24 28" fill="none" stroke="#C96442" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="14" r="10"/><path d="M7 10.5h10M5.5 16.5q1.625-1.6 3.25 0t3.25 0t3.25 0t3.25 0"/></svg>tidemark</span><a href="../" hreflang="en">English</a></header>
+<main id="main">
+<section class="hero"><div><h1>Limites de uso do Claude Code e do Codex no celular e no pulso</h1><p class="tag">Veja seus limites subirem e renovarem.</p><div class="cta"><a class="btn" href="https://github.com/pendiego/tidemark">Ver no GitHub</a><a href="#privacy">Como funciona</a></div><ul class="surfaces"><li>App no celular</li><li>Widget na tela inicial</li><li>App Wear OS</li><li>Tile</li><li>Complicações</li></ul></div>
+<div class="shots"><img class="phone" src="../images/phone-pt-claude.png" alt="Aba Uso com as janelas de 5 horas e semanal do Claude" width="1080" height="2340" fetchpriority="high"><img class="watch" src="../images/wear-pt-claude.png" alt="App Wear OS com o uso do Claude" width="480" height="480"></div></section>
+<section class="row flip reveal" id="usage"><div><h2>Os dois serviços, as duas janelas</h2><p>Claude Code e Codex lado a lado: a janela de 5 horas e o acumulado semanal, quanto ainda resta e quando cada uma renova. Atualize direto pelo celular, sem precisar de computador.</p><p>O widget redimensionável mostra os mesmos quatro medidores na tela inicial.</p></div><div class="media"><img class="phone" src="../images/phone-pt-codex.png" alt="Aba Uso com as janelas de 5 horas e semanal do Codex" width="1080" height="2340" loading="lazy" decoding="async"></div></section>
+<section class="row reveal" id="watch"><div><h2>No seu pulso</h2><p>O app Wear OS mostra as duas janelas em anéis na borda, com contagem regressiva local. O Tile mostra dois anéis num relance; toque para abrir o app.</p><p>As complicações levam o uso do Claude e do Codex para o mostrador.</p></div><div class="media pair"><img class="watch" src="../images/wear-pt-codex.png" alt="App Wear OS com o uso do Codex" width="480" height="480" loading="lazy" decoding="async"><img class="watch" src="../images/wear-tile.png" alt="Tile Tidemark no Wear OS com dois anéis de uso" width="480" height="480" loading="lazy" decoding="async"></div></section>
+<section class="row flip reveal" id="alerts"><div><h2>Sem surpresas</h2><p>Um aviso quando uma janela atinge 90% e uma notificação quando uma janela de 5 horas ou 7 dias que você usou volta a zero.</p><p>O relógio tem seus próprios ajustes para o Tile e os alertas.</p></div><div class="shots"><img class="phone" src="../images/phone-pt-settings-more.png" alt="Aba Ajustes rolada: Tile, alertas de uso e avisos de renovação" width="1080" height="2340" loading="lazy" decoding="async"><img class="watch" src="../images/wear-pt-settings.png" alt="Preferências do Wear OS para Tile e alertas" width="480" height="480" loading="lazy" decoding="async"></div></section>
+<section class="row reveal" id="privacy"><div><h2>Suas credenciais ficam com você</h2><p>O token OAuth do Claude fica criptografado no celular e serve só para ler o uso. O relógio recebe apenas snapshots de uso, nunca o token.</p><p>O Codex entra por device code e usa tokens próprios, nunca os do Codex CLI.</p></div><div class="media"><img class="phone" src="../images/phone-pt-accounts.png" alt="Aba Contas com Claude e Codex conectados" width="1080" height="2340" loading="lazy" decoding="async"></div></section>
+<section class="faq reveal" id="faq"><h2>Perguntas frequentes</h2><div><h3>Como ver meu limite de uso do Claude Code no Android?</h3><p>Instale o Tidemark, cole o token de <code>claude setup-token</code> e a aba Uso mostra as janelas de 5 horas e semanal com a contagem para renovar.</p></div><div><h3>O Tidemark mostra o limite do Codex (plano ChatGPT)?</h3><p>Sim. Entre com um device code no celular e as janelas do Codex aparecem no app, no widget, no relógio e no Tile.</p></div><div><h3>Meu token sai do celular?</h3><p>Não. Ele fica criptografado no celular e serve só para ler o uso. O relógio recebe os números, nunca o token.</p></div><div><h3>O Tidemark é afiliado à Anthropic ou à OpenAI?</h3><p>Não. O Tidemark é independente e não oficial.</p></div></section>
+</main>
+<footer><p>O Tidemark é não oficial e não é afiliado à Anthropic nem à OpenAI. Claude e Claude Code são marcas da Anthropic, PBC; Codex e ChatGPT são marcas da OpenAI.</p><p>Antes chamado Claude Usage Companion, baseado em <a href="https://github.com/gahingwoo/claude-usage-companion">gahingwoo/claude-usage-companion</a>.</p></footer></div>
+<script>if(matchMedia('(prefers-reduced-motion: no-preference)').matches&&'IntersectionObserver' in window){document.documentElement.classList.add('js');const o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');o.unobserve(e.target)}}),{rootMargin:'0px 0px -10% 0px'});document.querySelectorAll('.reveal').forEach(el=>o.observe(el))}</script></body></html>

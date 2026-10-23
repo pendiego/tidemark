@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 7-day meter: near-black fill on the soft track, pill ends. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape>
+            <size android:height="4dp" />
+            <corners android:radius="2dp" />
+            <solid android:color="@color/widget_border_soft" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip>
+            <shape>
+                <size android:height="4dp" />
+                <corners android:radius="2dp" />
+                <solid android:color="@color/widget_fg2" />
+            </shape>
+        </clip>
+    </item>
+</layer-list>

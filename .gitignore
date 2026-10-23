@@ -12,3 +12,19 @@ captures/
 .idea/navEditor.xml
 .idea/assetWizardSettings.xml
 app/build/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build outputs and signing
+*.apk
+*.aab
+*.jks
+*.keystore
+.cxx/
+.externalNativeBuild/
+
+# Logs
+*.log
+hs_err_pid*

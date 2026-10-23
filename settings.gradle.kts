@@ -14,6 +14,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Claude Usage Companion"
+rootProject.name = "Tidemark"
 include(":app")
 include(":wear")

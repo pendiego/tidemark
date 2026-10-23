@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.usagecompanion.claude.wear"
+    namespace = "io.github.pendiego.tidemark.wear"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.usagecompanion.claude"
+        applicationId = "io.github.pendiego.tidemark"
         minSdk = 30
         targetSdk = 36
         versionCode = 3
@@ -28,6 +28,16 @@ android {
     buildFeatures {
         compose = true
     }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // shortcut: signed with the local debug key for sideloading; add a real keystore before publishing.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
 }
 
 dependencies {
@@ -38,7 +48,9 @@ dependencies {
     implementation("androidx.wear.tiles:tiles:1.4.1")
     implementation("androidx.wear.protolayout:protolayout:1.2.1")
     implementation("androidx.wear.compose:compose-foundation:1.4.1")
-    implementation("androidx.wear.compose:compose-material:1.4.1")
     implementation("androidx.wear.compose:compose-material3:1.6.2")
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
+    implementation("androidx.wear.watchface:watchface-complications-data-source-ktx:1.3.0")
+
+    testImplementation("junit:junit:4.13.2")
 }

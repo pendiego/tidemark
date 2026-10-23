@@ -1,28 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget. RemoteViews-only views: LinearLayout, TextView, ImageView, ProgressBar. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
-    android:gravity="center_vertical"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="12dp">
 
-    <TextView
-        android:id="@+id/widget_title"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:singleLine="true"
-        android:text="Claude Usage"
-        android:textColor="#2B2118"
-        android:textSize="14sp"
-        android:textStyle="bold" />
-
+    <!-- Claude -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
         android:orientation="vertical">
 
         <LinearLayout
@@ -31,56 +20,174 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_brand_claude" />
+
             <TextView
-                android:id="@+id/widget_five_hour_label"
+                android:id="@+id/widget_claude_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="serif"
+                android:singleLine="true"
+                android:text="Claude"
+                android:textColor="@color/widget_fg"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/widget_chevron" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_claude_metrics"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:ellipsize="end"
-                android:singleLine="true"
-                android:text="5-hour"
-                android:textColor="#2B2118"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/widget_five_hour_percent"
-                android:layout_width="wrap_content"
+                <TextView
+                    android:id="@+id/widget_claude_five_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:text="@string/window_5h"
+                    android:textColor="@color/widget_muted"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/widget_claude_five_percent"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:singleLine="true"
+                    android:text="--"
+                    android:textColor="@color/widget_fg"
+                    android:textSize="20sp" />
+
+                <ProgressBar
+                    android:id="@+id/widget_claude_five_progress"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="4dp"
+                    android:layout_marginTop="6dp"
+                    android:max="100"
+                    android:progress="0"
+                    android:progressDrawable="@drawable/widget_meter_five" />
+
+                <TextView
+                    android:id="@+id/widget_claude_five_reset"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:lineSpacingExtra="1dp"
+                    android:maxLines="3"
+                    android:text="@string/widget_reset_placeholder"
+                    android:textColor="@color/widget_muted"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="1dp"
+                android:layout_height="52dp"
+                android:layout_gravity="center_vertical"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="10dp"
+                android:background="@color/widget_border_soft"
+                android:importantForAccessibility="no" />
+
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="--"
-                android:textColor="#D97250"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_claude_seven_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:text="@string/window_7d"
+                    android:textColor="@color/widget_muted"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/widget_claude_seven_percent"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:singleLine="true"
+                    android:text="--"
+                    android:textColor="@color/widget_fg"
+                    android:textSize="20sp" />
+
+                <ProgressBar
+                    android:id="@+id/widget_claude_seven_progress"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="4dp"
+                    android:layout_marginTop="6dp"
+                    android:max="100"
+                    android:progress="0"
+                    android:progressDrawable="@drawable/widget_meter_week" />
+
+                <TextView
+                    android:id="@+id/widget_claude_seven_reset"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:lineSpacingExtra="1dp"
+                    android:maxLines="3"
+                    android:text="@string/widget_reset_placeholder"
+                    android:textColor="@color/widget_muted"
+                    android:textSize="10sp" />
+            </LinearLayout>
         </LinearLayout>
 
-        <ProgressBar
-            android:id="@+id/widget_five_hour_progress"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="8dp"
-            android:layout_marginTop="4dp"
-            android:max="100"
-            android:progress="0"
-            android:progressBackgroundTint="#EFE2DA"
-            android:progressTint="#D97250" />
-
         <TextView
-            android:id="@+id/widget_five_hour_reset"
+            android:id="@+id/widget_claude_note"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:ellipsize="end"
-            android:singleLine="true"
-            android:text="Set up on phone"
-            android:textColor="#7A6A5E"
-            android:textSize="10sp" />
+            android:layout_marginTop="8dp"
+            android:text="@string/widget_set_up"
+            android:textColor="@color/widget_muted"
+            android:textSize="11sp"
+            android:visibility="gone" />
     </LinearLayout>
 
+    <ImageView
+        android:id="@+id/widget_codex_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="10dp"
+        android:background="@color/widget_border_soft"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
+    <!-- Codex, hidden until signed in on the phone -->
     <LinearLayout
+        android:id="@+id/widget_codex_section"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:visibility="gone">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -88,48 +195,154 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_brand_codex" />
+
             <TextView
-                android:id="@+id/widget_seven_day_label"
+                android:id="@+id/widget_codex_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="serif"
+                android:singleLine="true"
+                android:text="Codex"
+                android:textColor="@color/widget_fg"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/widget_chevron" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_codex_metrics"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:ellipsize="end"
-                android:singleLine="true"
-                android:text="7-day"
-                android:textColor="#2B2118"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/widget_seven_day_percent"
-                android:layout_width="wrap_content"
+                <TextView
+                    android:id="@+id/widget_codex_five_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:text="@string/window_5h"
+                    android:textColor="@color/widget_muted"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/widget_codex_five_percent"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:singleLine="true"
+                    android:text="--"
+                    android:textColor="@color/widget_fg"
+                    android:textSize="20sp" />
+
+                <ProgressBar
+                    android:id="@+id/widget_codex_five_progress"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="4dp"
+                    android:layout_marginTop="6dp"
+                    android:max="100"
+                    android:progress="0"
+                    android:progressDrawable="@drawable/widget_meter_five" />
+
+                <TextView
+                    android:id="@+id/widget_codex_five_reset"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:lineSpacingExtra="1dp"
+                    android:maxLines="3"
+                    android:text="@string/widget_reset_placeholder"
+                    android:textColor="@color/widget_muted"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="1dp"
+                android:layout_height="52dp"
+                android:layout_gravity="center_vertical"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="10dp"
+                android:background="@color/widget_border_soft"
+                android:importantForAccessibility="no" />
+
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="--"
-                android:textColor="#D97250"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_codex_seven_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:text="@string/window_7d"
+                    android:textColor="@color/widget_muted"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/widget_codex_seven_percent"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:singleLine="true"
+                    android:text="--"
+                    android:textColor="@color/widget_fg"
+                    android:textSize="20sp" />
+
+                <ProgressBar
+                    android:id="@+id/widget_codex_seven_progress"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="4dp"
+                    android:layout_marginTop="6dp"
+                    android:max="100"
+                    android:progress="0"
+                    android:progressDrawable="@drawable/widget_meter_week" />
+
+                <TextView
+                    android:id="@+id/widget_codex_seven_reset"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:lineSpacingExtra="1dp"
+                    android:maxLines="3"
+                    android:text="@string/widget_reset_placeholder"
+                    android:textColor="@color/widget_muted"
+                    android:textSize="10sp" />
+            </LinearLayout>
         </LinearLayout>
 
-        <ProgressBar
-            android:id="@+id/widget_seven_day_progress"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="8dp"
-            android:layout_marginTop="4dp"
-            android:max="100"
-            android:progress="0"
-            android:progressBackgroundTint="#EFE2DA"
-            android:progressTint="#D97250" />
-
         <TextView
-            android:id="@+id/widget_seven_day_reset"
+            android:id="@+id/widget_codex_note"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:ellipsize="end"
-            android:singleLine="true"
-            android:text="Set up on phone"
-            android:textColor="#7A6A5E"
-            android:textSize="10sp" />
+            android:layout_marginTop="8dp"
+            android:text="@string/widget_waiting_data"
+            android:textColor="@color/widget_muted"
+            android:textSize="11sp"
+            android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

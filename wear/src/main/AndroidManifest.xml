@@ -3,10 +3,13 @@
 
     <uses-feature android:name="android.hardware.type.watch" />
 
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/WearTheme">
@@ -16,7 +19,7 @@
             android:required="true" />
 
         <activity
-            android:name="com.usagecompanion.claude.wear.WearMainActivity"
+            android:name="io.github.pendiego.tidemark.wear.WearMainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -25,23 +28,66 @@
         </activity>
 
         <activity
-            android:name="com.usagecompanion.claude.wear.WearSettingsActivity"
+            android:name="io.github.pendiego.tidemark.wear.WearSettingsActivity"
             android:exported="false" />
 
         <service
-            android:name="com.usagecompanion.claude.wear.UsageDataListenerService"
+            android:name="io.github.pendiego.tidemark.wear.UsageDataListenerService"
             android:exported="true">
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
                 <data
                     android:host="*"
-                    android:pathPrefix="/usage_snapshot"
+                    android:pathPrefix="/accounts"
+                    android:scheme="wear" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/usage_renewed"
+                    android:scheme="wear" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/app_language"
                     android:scheme="wear" />
             </intent-filter>
         </service>
 
         <service
-            android:name="com.usagecompanion.claude.wear.UsageTileService"
+            android:name="io.github.pendiego.tidemark.wear.ClaudeComplicationService"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/complication_claude"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="RANGED_VALUE,SHORT_TEXT,LONG_TEXT" />
+            <!-- Push only: the phone's data events request updates, and the countdown is rendered by the face. -->
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="0" />
+        </service>
+
+        <service
+            android:name="io.github.pendiego.tidemark.wear.CodexComplicationService"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/complication_codex"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="RANGED_VALUE,SHORT_TEXT,LONG_TEXT" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="0" />
+        </service>
+
+        <service
+            android:name="io.github.pendiego.tidemark.wear.UsageTileService"
             android:exported="true"
             android:label="@string/tile_label"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">

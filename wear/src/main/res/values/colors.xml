@@ -1,3 +1,10 @@
 <resources>
-    <color name="ic_launcher_background">#FFFBFE</color>
+    <!-- Palette shared with the app screens and the Tile; the watch is always dark. -->
+    <color name="wear_ink">#FF141413</color>
+    <color name="wear_surface">#FFFAF9F5</color>
+    <color name="wear_secondary_text">#FFE8E6DC</color>
+    <color name="wear_track">#FF3D3D3A</color>
+    <color name="wear_meta">#FF87867F</color>
+    <color name="wear_accent">#FFC96442</color>
+    <color name="ic_launcher_background">#FF141413</color>
 </resources>

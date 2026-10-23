@@ -98,7 +98,7 @@ tasks.register("runPhoneDebug") {
     doLast {
         val apk = rootProject.file("app/build/outputs/apk/debug/app-debug.apk").absolutePath
         adbExec("phoneSerial", "phone", "install", "-r", apk)
-        adbExec("phoneSerial", "phone", "shell", "am", "start", "-n", "com.usagecompanion.claude/.MainActivity")
+        adbExec("phoneSerial", "phone", "shell", "am", "start", "-n", "io.github.pendiego.tidemark/.MainActivity")
     }
 }
 
@@ -110,7 +110,7 @@ tasks.register("runWearDebug") {
     doLast {
         val apk = rootProject.file("wear/build/outputs/apk/debug/wear-debug.apk").absolutePath
         adbExec("wearSerial", "wear", "install", "-r", apk)
-        adbExec("wearSerial", "wear", "shell", "am", "start", "-n", "com.usagecompanion.claude/com.usagecompanion.claude.wear.WearMainActivity")
+        adbExec("wearSerial", "wear", "shell", "am", "start", "-n", "io.github.pendiego.tidemark/io.github.pendiego.tidemark.wear.WearMainActivity")
     }
 }
 
@@ -122,7 +122,7 @@ tasks.register("runPhoneDeviceDebug") {
     doLast {
         val apk = rootProject.file("app/build/outputs/apk/debug/app-debug.apk").absolutePath
         adbExec("phoneSerial", "realPhone", "install", "-r", apk)
-        adbExec("phoneSerial", "realPhone", "shell", "am", "start", "-n", "com.usagecompanion.claude/.MainActivity")
+        adbExec("phoneSerial", "realPhone", "shell", "am", "start", "-n", "io.github.pendiego.tidemark/.MainActivity")
     }
 }
 
@@ -134,6 +134,31 @@ tasks.register("runWearDeviceDebug") {
     doLast {
         val apk = rootProject.file("wear/build/outputs/apk/debug/wear-debug.apk").absolutePath
         adbExec("wearSerial", "realWear", "install", "-r", apk)
-        adbExec("wearSerial", "realWear", "shell", "am", "start", "-n", "com.usagecompanion.claude/com.usagecompanion.claude.wear.WearMainActivity")
+        adbExec("wearSerial", "realWear", "shell", "am", "start", "-n", "io.github.pendiego.tidemark/io.github.pendiego.tidemark.wear.WearMainActivity")
+    }
+}
+
+// Release builds (R8, not debuggable): smaller and faster on the devices. Same debug key, so they install over debug builds.
+tasks.register("runPhoneDeviceRelease") {
+    group = "device"
+    description = "Install and launch the R8 release build on a physical phone. Use -PphoneSerial=<serial> when auto-detection is ambiguous."
+    dependsOn(":app:assembleRelease")
+
+    doLast {
+        val apk = rootProject.file("app/build/outputs/apk/release/app-release.apk").absolutePath
+        adbExec("phoneSerial", "realPhone", "install", "-r", apk)
+        adbExec("phoneSerial", "realPhone", "shell", "am", "start", "-n", "io.github.pendiego.tidemark/.MainActivity")
+    }
+}
+
+tasks.register("runWearDeviceRelease") {
+    group = "device"
+    description = "Install and launch the R8 release build on a physical Wear device. Use -PwearSerial=<serial> when auto-detection is ambiguous."
+    dependsOn(":wear:assembleRelease")
+
+    doLast {
+        val apk = rootProject.file("wear/build/outputs/apk/release/wear-release.apk").absolutePath
+        adbExec("wearSerial", "realWear", "install", "-r", apk)
+        adbExec("wearSerial", "realWear", "shell", "am", "start", "-n", "io.github.pendiego.tidemark/io.github.pendiego.tidemark.wear.WearMainActivity")
     }
 }
