@@ -91,15 +91,9 @@
     <string name="language_system">Sistema</string>
 
     <string name="claude_login_title">Conectar Claude</string>
-    <string name="claude_login_intro_manual">Cole o token OAuth do Claude Code. Ele fica só neste telefone e nunca é enviado ao relógio.</string>
-    <string name="claude_login_intro">Autorize este telefone na página do Claude, copie o código que ela mostra e cole abaixo. O login fica só neste telefone; o relógio recebe apenas os dados de uso.</string>
-    <string name="claude_login_open_page">Abrir página do Claude</string>
+    <string name="claude_login_intro">No computador, rode claude setup-token e cole aqui o token gerado. Ele fica só neste telefone e nunca é enviado ao relógio.</string>
     <string name="claude_login_token_label">Token OAuth</string>
-    <string name="claude_login_code_label">Código</string>
     <string name="claude_login_save">Salvar no telefone</string>
-    <string name="claude_login_connect">Conectar</string>
-    <string name="claude_login_browser_mode">Entrar pelo navegador</string>
-    <string name="claude_login_manual_mode">Colar token manualmente</string>
     <string name="claude_login_failed">Não foi possível entrar no Claude.</string>
 
     <string name="codex_login_title">Conectar Codex</string>
@@ -131,11 +125,6 @@
     <string name="notification_renewed_title_7d">%1$s: limite de 7 dias renovado</string>
     <string name="notification_renewed_text">Você tinha usado %1$d%%. Já pode voltar a usar.</string>
 
-    <string name="error_claude_login_http">Login do Claude indisponível (HTTP %1$d)</string>
-    <string name="error_claude_login_incomplete">Resposta de login do Claude incompleta.</string>
-    <string name="error_claude_code_empty">Cole o código mostrado pela página do Claude.</string>
-    <string name="error_claude_code_state">Código de outra tentativa de login. Abra a página de novo.</string>
-    <string name="error_claude_login_rejected">Login do Claude recusado ou expirado. Entre de novo.</string>
     <string name="error_claude_token_required">Token OAuth obrigatório.</string>
     <string name="error_claude_token_rejected">Token OAuth recusado pela Anthropic.</string>
     <string name="error_claude_usage_forbidden">Token OAuth sem permissão para acessar o uso do Claude.</string>

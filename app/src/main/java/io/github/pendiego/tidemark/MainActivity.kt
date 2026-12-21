@@ -85,7 +85,6 @@ import io.github.pendiego.tidemark.data.AccountRegistry
 import io.github.pendiego.tidemark.data.AccountUsage
 import io.github.pendiego.tidemark.data.AppLanguage
 import io.github.pendiego.tidemark.data.ClaudeAccount
-import io.github.pendiego.tidemark.data.ClaudeOAuth
 import io.github.pendiego.tidemark.data.CodexAccount
 import io.github.pendiego.tidemark.data.CodexApi
 import io.github.pendiego.tidemark.data.CodexRepository
@@ -193,11 +192,8 @@ private fun TidemarkApp(
     var codexLogin by remember { mutableStateOf<CodexApi.DeviceCode?>(null) }
     var codexStatus by remember { mutableStateOf("") }
     var codexJob by remember { mutableStateOf<Job?>(null) }
-    var claudeLogin by remember { mutableStateOf<ClaudeOAuth.Login?>(null) }
-    var claudeCode by remember { mutableStateOf("") }
     var claudeStatus by remember { mutableStateOf("") }
     var claudeBusy by remember { mutableStateOf(false) }
-    var claudeManual by remember { mutableStateOf(false) }
     val resetWatcher = remember { UsageResetWatcher(context) }
     var renewalAlertsEnabled by remember { mutableStateOf(resetWatcher.isEnabled()) }
     var renewalOnTime by remember { mutableStateOf(resetWatcher.canAlertOnTime()) }
@@ -246,12 +242,12 @@ private fun TidemarkApp(
     }
 
     // A new account is created only when reconnecting nothing; a failure rolls that half-made account back.
-    suspend fun connectClaude(store: (ClaudeAccount) -> Unit) {
+    suspend fun connectClaude(pasted: String) {
         val target = claudeTarget
         val account = withContext(Dispatchers.IO) {
             val created = target ?: registry.add(Provider.Claude)
             try {
-                store(ClaudeAccount(context, created.id))
+                ClaudeAccount(context, created.id).saveToken(pasted)
             } catch (e: Exception) {
                 if (target == null) refreshManager.remove(created)
                 throw e
@@ -261,21 +257,13 @@ private fun TidemarkApp(
         afterConnect(account)
     }
 
-    fun openClaudeLogin() {
-        claudeLogin = ClaudeOAuth.startLogin()
-        claudeCode = ""
-        claudeStatus = ""
-        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(claudeLogin?.url))) }
-    }
-
-    fun submitClaudeCode() {
-        val login = claudeLogin ?: return
-        val pasted = claudeCode
+    fun submitClaudeToken() {
+        val pasted = token
         claudeBusy = true
         claudeStatus = context.getString(R.string.status_connecting)
         scope.launch {
             try {
-                connectClaude { it.completeLogin(ClaudeOAuth.exchange(login, pasted)) }
+                connectClaude(pasted)
                 token = ""
                 claudeStatus = ""
                 showClaudeSheet = false
@@ -429,8 +417,8 @@ private fun TidemarkApp(
                                 onAdd = { target ->
                                     if (target == Provider.Claude) {
                                         claudeTarget = null
-                                        claudeManual = false
-                                        openClaudeLogin()
+                                        token = ""
+                                        claudeStatus = ""
                                         showClaudeSheet = true
                                     } else {
                                         codexTarget = null
@@ -441,8 +429,8 @@ private fun TidemarkApp(
                                 onReconnect = { account ->
                                     if (account.provider == Provider.Claude) {
                                         claudeTarget = account
-                                        claudeManual = false
-                                        openClaudeLogin()
+                                        token = ""
+                                        claudeStatus = ""
                                         showClaudeSheet = true
                                     } else {
                                         codexTarget = account
@@ -510,65 +498,29 @@ private fun TidemarkApp(
                     AppSheet(onDismiss = { showClaudeSheet = false }) {
                         SheetTitle(stringResource(R.string.claude_login_title))
                         Text(
-                            text = stringResource(
-                                if (claudeManual) R.string.claude_login_intro_manual else R.string.claude_login_intro,
-                            ),
+                            text = stringResource(R.string.claude_login_intro),
                             fontSize = 16.sp,
                             lineHeight = 26.sp,
                             color = MutedInk,
                         )
-                        if (!claudeManual) {
-                            SecondaryButton(stringResource(R.string.claude_login_open_page), { openClaudeLogin() })
-                        }
                         OutlinedTextField(
-                            value = if (claudeManual) token else claudeCode,
-                            onValueChange = { if (claudeManual) token = it else claudeCode = it },
+                            value = token,
+                            onValueChange = { token = it },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            label = {
-                                Text(stringResource(if (claudeManual) R.string.claude_login_token_label else R.string.claude_login_code_label))
-                            },
-                            visualTransformation = if (claudeManual) {
-                                PasswordVisualTransformation()
-                            } else {
-                                androidx.compose.ui.text.input.VisualTransformation.None
-                            },
+                            label = { Text(stringResource(R.string.claude_login_token_label)) },
+                            visualTransformation = PasswordVisualTransformation(),
                             shape = RoundedCornerShape(12.dp),
                             colors = appFieldColors(),
                         )
                         PrimaryButton(
-                            text = stringResource(if (claudeManual) R.string.claude_login_save else R.string.claude_login_connect),
-                            enabled = !claudeBusy && (if (claudeManual) token else claudeCode).isNotBlank(),
-                            onClick = {
-                                if (claudeManual) {
-                                    scope.launch {
-                                        try {
-                                            connectClaude { it.saveManualToken(token) }
-                                            token = ""
-                                            showClaudeSheet = false
-                                        } catch (e: CancellationException) {
-                                            throw e
-                                        } catch (e: Exception) {
-                                            claudeStatus = e.userMessage(context, R.string.claude_login_failed)
-                                        }
-                                    }
-                                } else {
-                                    submitClaudeCode()
-                                }
-                            },
+                            text = stringResource(R.string.claude_login_save),
+                            enabled = !claudeBusy && token.isNotBlank(),
+                            onClick = { submitClaudeToken() },
                         )
                         if (claudeStatus.isNotBlank()) {
                             CenteredNote(claudeStatus)
                         }
-                        TextAction(
-                            text = stringResource(
-                                if (claudeManual) R.string.claude_login_browser_mode else R.string.claude_login_manual_mode,
-                            ),
-                            onClick = {
-                                claudeManual = !claudeManual
-                                claudeStatus = ""
-                            },
-                        )
                     }
                 }
 

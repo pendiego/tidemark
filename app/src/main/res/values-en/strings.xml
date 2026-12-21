@@ -91,15 +91,9 @@
     <string name="language_system">System</string>
 
     <string name="claude_login_title">Connect Claude</string>
-    <string name="claude_login_intro_manual">Paste the Claude Code OAuth token. It stays only on this phone and is never sent to the watch.</string>
-    <string name="claude_login_intro">Authorize this phone on the Claude page, copy the code it shows, and paste it below. Sign-in stays only on this phone; the watch receives just usage data.</string>
-    <string name="claude_login_open_page">Open Claude page</string>
+    <string name="claude_login_intro">On your computer, run claude setup-token and paste the token here. It stays only on this phone and is never sent to the watch.</string>
     <string name="claude_login_token_label">OAuth token</string>
-    <string name="claude_login_code_label">Code</string>
     <string name="claude_login_save">Save on phone</string>
-    <string name="claude_login_connect">Connect</string>
-    <string name="claude_login_browser_mode">Sign in with the browser</string>
-    <string name="claude_login_manual_mode">Paste token manually</string>
     <string name="claude_login_failed">Couldn\'t sign in to Claude.</string>
 
     <string name="codex_login_title">Connect Codex</string>
@@ -131,11 +125,6 @@
     <string name="notification_renewed_title_7d">%1$s: 7-day limit renewed</string>
     <string name="notification_renewed_text">You had used %1$d%%. You can use it again.</string>
 
-    <string name="error_claude_login_http">Claude sign-in unavailable (HTTP %1$d)</string>
-    <string name="error_claude_login_incomplete">Incomplete Claude sign-in response.</string>
-    <string name="error_claude_code_empty">Paste the code shown by the Claude page.</string>
-    <string name="error_claude_code_state">Code from another sign-in attempt. Open the page again.</string>
-    <string name="error_claude_login_rejected">Claude sign-in rejected or expired. Sign in again.</string>
     <string name="error_claude_token_required">OAuth token required.</string>
     <string name="error_claude_token_rejected">OAuth token rejected by Anthropic.</string>
     <string name="error_claude_usage_forbidden">OAuth token is not allowed to access Claude usage.</string>

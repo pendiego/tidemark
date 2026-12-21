@@ -3,7 +3,6 @@ package io.github.pendiego.tidemark.data
 import android.content.Context
 import io.github.pendiego.tidemark.R
 import io.github.pendiego.tidemark.widget.UsageWidgetProvider
-import java.io.IOException
 
 class UsageRefreshManager(
     context: Context,
@@ -80,12 +79,7 @@ class UsageRefreshManager(
     private fun refreshClaude(account: Account, force: Boolean) {
         val repository = UsageRepository(appContext, account.id)
         val current = repository.currentSnapshot()
-        val token = try {
-            ClaudeAccount(appContext, account.id).accessToken()
-        } catch (e: IOException) {
-            repository.save(current.copy(error = e.userMessage(appContext, R.string.status_refresh_failed)))
-            return
-        }
+        val token = ClaudeAccount(appContext, account.id).accessToken()
         if (token.isBlank()) {
             if (current.hasUsage) repository.save(current.copy(hasUsage = false))
             return
