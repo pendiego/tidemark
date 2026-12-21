@@ -16,7 +16,7 @@ Claude Code &amp; Codex usage limits on your Android phone, home-screen widget,<
 ![JDK 17](https://img.shields.io/badge/JDK-17-D97757?style=flat-square)
 ![Languages](https://img.shields.io/badge/lang-EN%20%C2%B7%20PT--BR-555?style=flat-square)
 
-[Features](#features) &nbsp;·&nbsp; [Screenshots](#screenshots) &nbsp;·&nbsp; [Quick start](#quick-start) &nbsp;·&nbsp; [How it works](#how-usage-is-read) &nbsp;·&nbsp; [Português](#português) &nbsp;·&nbsp; [Landing page](docs/index.html)
+[Features](#features) &nbsp;·&nbsp; [Screenshots](#screenshots) &nbsp;·&nbsp; [Quick start](#quick-start) &nbsp;·&nbsp; [How it works](#how-usage-is-read) &nbsp;·&nbsp; [Português](#português) &nbsp;·&nbsp; [Landing page](https://pendiego.github.io/tidemark/) &nbsp;·&nbsp; [Credits](#credits-and-license)
 
 <br>
 
@@ -28,7 +28,12 @@ Claude Code &amp; Codex usage limits on your Android phone, home-screen widget,<
 
 </div>
 
-Tidemark (formerly Claude Usage Companion) shows your Claude Code and Codex 5-hour and weekly usage windows, reset countdowns and renewal alerts. No desktop needed. Your token stays on the phone; the watch only receives usage snapshots.
+Tidemark shows your Claude Code and Codex 5-hour and weekly usage windows, reset countdowns and renewal alerts. After setup, no desktop needed. Your token stays on the phone; the watch only receives usage snapshots.
+
+> [!IMPORTANT]
+> **Unofficial project.** Tidemark is an independent, unofficial project. It is not affiliated with, endorsed by or sponsored by Anthropic, OpenAI or any other AI company.
+>
+> Based on [Claude Usage Companion](https://github.com/gahingwoo/claude-usage-companion) by [gahingwoo](https://github.com/gahingwoo) (Jiaxing Hu), published with the author's permission under the MIT license.
 
 ## Features
 
@@ -216,7 +221,7 @@ flowchart LR
 | --- | --- |
 | `app/` | Android phone app and home-screen widget |
 | `wear/` | Wear OS app, Tile service and complications |
-| `docs/` | Landing page (GitHub Pages, not yet published), brand guide and images |
+| `docs/` | Landing page (GitHub Pages), brand guide and images |
 
 Phone and watch sync through the Data Layer (`/accounts` carries every account). A new DataItem path needs both modules updated.
 
@@ -238,13 +243,25 @@ Phone and watch sync through the Data Layer (`/accounts` carries every account).
 
 <br>
 
+> [!IMPORTANT]
+> **Projeto não oficial.** O Tidemark é um projeto independente e não oficial. Não é afiliado, endossado nem patrocinado pela Anthropic, pela OpenAI ou por qualquer outra empresa de IA.
+>
+> Baseado no [Claude Usage Companion](https://github.com/gahingwoo/claude-usage-companion), de [gahingwoo](https://github.com/gahingwoo) (Jiaxing Hu), publicado com permissão do autor sob a licença MIT.
+
 Veja seus limites subirem e renovarem: as janelas de 5 horas e semanal, a contagem para renovar e avisos quando uma janela volta a zero. O token OAuth fica só no celular; o relógio recebe apenas snapshots de uso. O Codex é opcional e entra por device code, com tokens próprios. Você pode conectar várias contas de cada serviço, renomeá-las e escolher qual aparece no widget, no Tile e nas complicações; o app do relógio mostra uma página por conta. O app segue o idioma do sistema (pt-BR ou inglês); no Android 13+ dá para escolher Sistema, Português ou English em Ajustes, e o relógio acompanha.
 
 Para rodar, compile um módulo por vez: `./gradlew :app:assembleDebug` e `./gradlew :wear:assembleDebug` (no Windows, `cmd /c gradlew.bat :app:assembleDebug`). Depois use `runPhoneDebug` / `runWearDebug` (emuladores) ou `runPhoneDeviceDebug` / `runWearDeviceDebug` (aparelhos reais). Em Contas, cole o token de `claude setup-token` e, se quiser, entre no Codex com um device code; use "Adicionar conta" para conectar mais de uma conta por serviço.
 
 ## Notes
 
-- Tidemark is unofficial and not affiliated with Anthropic or OpenAI. Claude and Claude Code are trademarks of Anthropic, PBC; Codex and ChatGPT are trademarks of OpenAI.
-- Based on [gahingwoo/claude-usage-companion](https://github.com/gahingwoo/claude-usage-companion).
+- Tidemark reads usage with your own Claude and ChatGPT sign-ins, outside the official apps. The providers may restrict this at any time; use it at your own risk.
 - Usage availability depends on the providers' OAuth/API responses.
 - Accounts are not de-duplicated: signing in to the same account twice creates two entries. The Tile and complications show the provider name, not the account name.
+
+## Credits and license
+
+- Tidemark is a modified version of [Claude Usage Companion](https://github.com/gahingwoo/claude-usage-companion) by [gahingwoo](https://github.com/gahingwoo) (Jiaxing Hu), who [agreed to its publication](https://github.com/gahingwoo/claude-usage-companion/issues/2). Thank you!
+- Tidemark adds Codex usage, multiple accounts, renewal alerts, watch-face complications, English and Portuguese, and a redesigned UI.
+- Provider icons: [Lobe Icons](https://github.com/lobehub/lobe-icons) (MIT, LobeHub).
+- Claude and Claude Code are trademarks of Anthropic, PBC; Codex and ChatGPT are trademarks of OpenAI.
+- License: [MIT](LICENSE). The original copyright notice is kept.

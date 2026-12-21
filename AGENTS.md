@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Tidemark (formerly Claude Usage Companion): Android phone app (`:app`) + Wear OS app (`:wear`), Kotlin, Gradle 8.13, JDK 17. See `README.md` for the product.
+Tidemark (based on gahingwoo/claude-usage-companion, MIT): Android phone app (`:app`) + Wear OS app (`:wear`), Kotlin, Gradle 8.13, JDK 17. See `README.md` for the product.
 
 ## Build (Windows)
 
@@ -28,7 +28,7 @@ Two JVMs stay alive after a build: the Gradle daemon (~3 GB resident, `-Xmx2048m
 - `wear/`: watch UI, Tile (`UsageTileService.kt`), complications (`UsageComplicationServices.kt`).
 - Phone-to-watch sync uses the Data Layer; a new DataItem path needs both modules updated.
 - `docs/images/`: README assets.
-- `docs/`: landing page (GitHub Pages, unpublished) and `BRAND.md`.
+- `docs/`: landing page (GitHub Pages) and `BRAND.md`.
 
 ## Conventions
 

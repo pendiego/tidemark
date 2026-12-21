@@ -1334,6 +1334,7 @@ private fun SettingsTab(
             }
         }
         CenteredNote(stringResource(R.string.settings_applied_note))
+        CenteredNote(stringResource(R.string.settings_unofficial_note))
     }
 }
 

@@ -87,6 +87,7 @@
     <string name="settings_alert_example_headline">Hora de ficar de olho.</string>
     <string name="settings_alert_example_body">Uma janela de uso atingiu 90% do limite.</string>
     <string name="settings_applied_note">Os ajustes são aplicados automaticamente.</string>
+    <string name="settings_unofficial_note">O Tidemark não é oficial. Não tem afiliação com a Anthropic, a OpenAI ou qualquer outra empresa de IA.\nBaseado no Claude Usage Companion, de gahingwoo (licença MIT).</string>
 
     <string name="language_system">Sistema</string>
 

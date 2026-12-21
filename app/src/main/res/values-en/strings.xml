@@ -87,6 +87,7 @@
     <string name="settings_alert_example_headline">Time to keep an eye on it.</string>
     <string name="settings_alert_example_body">A usage window reached 90% of its limit.</string>
     <string name="settings_applied_note">Settings apply automatically.</string>
+    <string name="settings_unofficial_note">Tidemark is unofficial. It is not affiliated with Anthropic, OpenAI or any other AI company.\nBased on Claude Usage Companion by gahingwoo (MIT license).</string>
 
     <string name="language_system">System</string>
 

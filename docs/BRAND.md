@@ -15,7 +15,7 @@ Tidemark: a "linha da maré alta", o pico de uso que fica marcado. Sempre `Tidem
 
 - Claude, Claude Code, Codex e ChatGPT aparecem só como descritores (`for Claude Code and Codex`), nunca no nome, no ícone ou no título antes de "Tidemark".
 - Logos dos provedores só dentro da UI, para identificar o serviço; nunca em ícone, OG image ou material de marketing.
-- Disclaimer obrigatório: "Tidemark is unofficial and not affiliated with Anthropic or OpenAI. Claude and Claude Code are trademarks of Anthropic, PBC; Codex and ChatGPT are trademarks of OpenAI."
+- Disclaimer obrigatório: "Tidemark is an independent, unofficial project. It is not affiliated with, endorsed by or sponsored by Anthropic, OpenAI or any other AI company. Claude and Claude Code are trademarks of Anthropic, PBC; Codex and ChatGPT are trademarks of OpenAI."
 
 ## Paleta
 
@@ -76,17 +76,13 @@ App em pt-BR, "você", frases curtas e diretas, sem jargão. Amostra: "Já pode 
 ## Metadados do GitHub (aplicar na publicação)
 
 - Repo: `tidemark`
-- Descrição: `Tidemark: Claude Code & Codex usage limits on Android, Wear OS watch, widget, Tile and complications. 5-hour and weekly windows, reset alerts. Unofficial.`
+- Descrição: `Tidemark: Claude Code & Codex usage limits on Android, Wear OS watch, widget, Tile and complications. 5-hour and weekly windows, reset alerts. Unofficial, not affiliated with Anthropic, OpenAI or any other AI company.`
 - Website: `https://pendiego.github.io/tidemark/`
 - Topics: `claude-code, codex, android, wear-os, wear-os-tile, android-widget, usage-tracker, usage-limits, rate-limit, ai-usage, kotlin, jetpack-compose, anthropic, chatgpt, smartwatch`
 - Social preview: `docs/images/og-image.png`
 
-## Checklist de publicação (BLOQUEADO até haver licença do upstream)
+## Checklist de publicação
 
-1. Obter do gahingwoo uma LICENSE (MIT/Apache-2.0) ou uma permissão escrita.
-2. Adicionar `LICENSE` e o crédito.
-3. Criar `pendiego/tidemark` e dar push.
-4. Settings -> Pages -> branch `main`, `/docs`.
-5. Aplicar os metadados acima.
-6. Enviar `sitemap.xml` ao Google Search Console.
-7. Criar uma Release com os APKs release (keystore real antes; hoje o release usa a debug key, ver `app/build.gradle.kts`).
+1. Enviar `sitemap.xml` ao Google Search Console.
+2. Subir a social preview em Settings (não há API para isso).
+3. Criar uma Release com os APKs release (keystore real antes; hoje o release usa a debug key, ver `app/build.gradle.kts`).
