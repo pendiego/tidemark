@@ -12,12 +12,11 @@ class ClaudeAccount(context: Context, accountId: String, private val vault: Toke
 
     fun saveToken(token: String) = vault.saveToken(token)
 
-    /** Empty when signed out. */
-    fun accessToken(): String {
-        val token = vault.readToken().orEmpty()
-        if (!token.startsWith("{")) return token
-        // JSON left by the removed browser sign-in; nothing can refresh it, so the account asks to reconnect.
+    fun accessToken(): String? {
+        val token = vault.readToken() ?: return null
+        val isLegacyBrowserLogin = token.startsWith("{")
+        if (!isLegacyBrowserLogin) return token
         signOut()
-        return ""
+        return null
     }
 }

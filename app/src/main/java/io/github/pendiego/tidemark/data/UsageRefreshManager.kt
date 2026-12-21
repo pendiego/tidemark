@@ -80,7 +80,7 @@ class UsageRefreshManager(
         val repository = UsageRepository(appContext, account.id)
         val current = repository.currentSnapshot()
         val token = ClaudeAccount(appContext, account.id).accessToken()
-        if (token.isBlank()) {
+        if (token.isNullOrBlank()) {
             if (current.hasUsage) repository.save(current.copy(hasUsage = false))
             return
         }
