@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -171,58 +170,62 @@ private fun WearMainScreen(
                 if (account != null && account.hasUsage) {
                     UsageRings(percentages = account.windows.map { it.percent })
                 }
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 26.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                        .padding(start = 40.dp, top = 62.dp, end = 40.dp),
+                    contentAlignment = Alignment.TopCenter,
                 ) {
-                    // Clears TimeText; the button sits in the rings' 12 o'clock gap, under the clock.
-                    Spacer(modifier = Modifier.height(22.dp))
-                    SettingsButton(onClick = onSettingsClick)
+                    val provider = account?.provider
+                    val brandDrawable = brandRes(provider.orEmpty())
+                    val tintBrand = provider != null && provider != "claude"
+                    when {
+                        account == null -> UnconnectedContent(
+                            name = "Claude",
+                            brandRes = brandDrawable,
+                            tintBrand = false,
+                            title = stringResource(R.string.wear_connect_phone),
+                            body = stringResource(R.string.wear_configure_account),
+                        )
+                        account.hasUsage -> UsageContent(
+                            name = account.label,
+                            brandRes = brandDrawable,
+                            tintBrand = tintBrand,
+                            windows = account.windows,
+                            nowMs = nowMs,
+                            stale = account.isStale(nowMs),
+                        )
+                        account.signedIn -> UnconnectedContent(
+                            name = account.label,
+                            brandRes = brandDrawable,
+                            tintBrand = tintBrand,
+                            title = stringResource(R.string.wear_waiting_data),
+                            body = null,
+                        )
+                        else -> UnconnectedContent(
+                            name = account.label,
+                            brandRes = brandDrawable,
+                            tintBrand = tintBrand,
+                            title = stringResource(R.string.wear_connect_phone),
+                            body = stringResource(R.string.wear_configure_account),
+                        )
+                    }
+                }
+                // Clears TimeText.
+                SettingsButton(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 22.dp),
+                    onClick = onSettingsClick,
+                )
+                if (pageCount > 1) {
                     Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        contentAlignment = Alignment.Center,
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 24.dp),
                     ) {
-                        val provider = account?.provider
-                        val brandDrawable = brandRes(provider.orEmpty())
-                        val tintBrand = provider != null && provider != "claude"
-                        when {
-                            account == null -> UnconnectedContent(
-                                name = "Claude",
-                                brandRes = brandDrawable,
-                                tintBrand = false,
-                                title = stringResource(R.string.wear_connect_phone),
-                                body = stringResource(R.string.wear_configure_account),
-                            )
-                            account.hasUsage -> UsageContent(
-                                name = account.label,
-                                brandRes = brandDrawable,
-                                tintBrand = tintBrand,
-                                windows = account.windows,
-                                nowMs = nowMs,
-                                stale = account.isStale(nowMs),
-                            )
-                            account.signedIn -> UnconnectedContent(
-                                name = account.label,
-                                brandRes = brandDrawable,
-                                tintBrand = tintBrand,
-                                title = stringResource(R.string.wear_waiting_data),
-                                body = null,
-                            )
-                            else -> UnconnectedContent(
-                                name = account.label,
-                                brandRes = brandDrawable,
-                                tintBrand = tintBrand,
-                                title = stringResource(R.string.wear_connect_phone),
-                                body = stringResource(R.string.wear_configure_account),
-                            )
-                        }
+                        PageDots(count = pageCount, current = page)
                     }
-                    PageDots(count = pageCount, current = page)
-                    Spacer(modifier = Modifier.height(8.dp))
                 }
             }
         }
@@ -248,34 +251,36 @@ private fun UsageContent(
         if (first != null) {
             Text(
                 text = percentText(first.percent),
-                modifier = Modifier.padding(top = 2.dp),
+                modifier = Modifier.padding(top = 1.dp),
                 color = WearAccent,
-                style = NumberStyle.copy(fontSize = 40.sp, fontWeight = FontWeight.SemiBold),
+                style = NumberStyle.copy(fontSize = 36.sp, fontWeight = FontWeight.SemiBold),
                 maxLines = 1,
             )
             resetLine(countdownLabel(first.resetAt, "--", nowMs))?.let {
                 Text(
-                    text = "${stringResource(windowLabel(first.kind))} · $it",
+                    text = "${windowShortLabel(first.kind)} · $it",
                     color = WearSecondaryText,
-                    fontSize = 11.sp,
+                    fontSize = 10.sp,
                     maxLines = 1,
                 )
             }
             windows.drop(1).forEach { window ->
                 Row(
-                    modifier = Modifier.padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(top = 5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = stringResource(windowLabel(window.kind)),
                         color = WearSecondaryText,
-                        fontSize = 13.sp,
+                        fontSize = 12.sp,
+                        maxLines = 1,
                     )
                     Text(
                         text = "${window.percent}%",
                         color = WearSurface,
-                        style = NumberStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                        style = NumberStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                        maxLines = 1,
                     )
                 }
                 if (windows.size == 2) {
@@ -283,7 +288,7 @@ private fun UsageContent(
                         Text(
                             text = it,
                             color = WearSecondaryText,
-                            fontSize = 11.sp,
+                            fontSize = 10.sp,
                             maxLines = 1,
                         )
                     }
@@ -293,8 +298,9 @@ private fun UsageContent(
         if (stale) {
             Text(
                 text = stringResource(R.string.wear_stale),
+                modifier = Modifier.padding(top = 2.dp),
                 color = WearSurface,
-                fontSize = 10.sp,
+                fontSize = 9.sp,
                 maxLines = 1,
             )
         }
@@ -356,7 +362,14 @@ private fun ProviderRow(name: String, brandRes: Int, tintBrand: Boolean) {
 
 private fun percentText(percent: Int): AnnotatedString = buildAnnotatedString {
     append(percent.toString())
-    withStyle(SpanStyle(fontSize = 22.sp, fontWeight = FontWeight.Normal)) { append("%") }
+    withStyle(SpanStyle(fontSize = 20.sp, fontWeight = FontWeight.Normal)) { append("%") }
+}
+
+@Composable
+private fun windowShortLabel(kind: String): String = when (kind) {
+    "month" -> stringResource(R.string.window_month)
+    "7d" -> "7d"
+    else -> "5h"
 }
 
 /** "Renova em 2h 18min"; null while the phone has not reported a reset time. */
@@ -410,9 +423,9 @@ private const val ARC_SWEEP = 290f
 private const val ARC_START = 270f + (360f - ARC_SWEEP) / 2
 
 @Composable
-private fun SettingsButton(onClick: () -> Unit) {
+private fun SettingsButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(36.dp)
             .clip(CircleShape)
             .clickable(onClickLabel = stringResource(R.string.wear_settings_click_label), onClick = onClick),
@@ -442,7 +455,6 @@ private fun SettingsButton(onClick: () -> Unit) {
 private fun PageDots(count: Int, current: Int) {
     if (count < 2) return
     Row(
-        modifier = Modifier.padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
