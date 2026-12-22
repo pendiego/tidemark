@@ -202,18 +202,17 @@ private fun OverviewList(
                 )
             }
             Provider.entries.filter { provider -> accounts.none { it.account.provider == provider } }.forEach { provider ->
-                ConnectCard(provider, onClick = { onConnect(provider) })
+                ConnectCard(provider, onClick = { onConnect(provider) }, modifier = Modifier.padding(horizontal = 24.dp))
             }
         }
     }
 }
 
 @Composable
-private fun ConnectCard(provider: Provider, onClick: () -> Unit) {
+internal fun ConnectCard(provider: Provider, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val source = remember { MutableInteractionSource() }
     PaperCard(
-        Modifier
-            .padding(horizontal = 24.dp)
+        modifier
             .pressScale(source)
             .clip(RoundedCornerShape(16.dp))
             .clickable(source, LocalIndication.current, role = Role.Button, onClick = onClick),
@@ -227,7 +226,11 @@ private fun ConnectCard(provider: Provider, onClick: () -> Unit) {
                     style = MaterialTheme.typography.titleMedium,
                     color = Ink,
                 )
-                Text(stringResource(R.string.connect_body), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
+                Text(
+                    stringResource(if (provider == Provider.Claude) R.string.connect_claude_body else R.string.connect_codex_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MutedInk,
+                )
             }
             Icon(AppIcons.Arrow, contentDescription = null, tint = MutedInk, modifier = Modifier.size(16.dp))
         }

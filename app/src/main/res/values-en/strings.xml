@@ -112,7 +112,6 @@
     <string name="hero_runs_out">Runs out %1$s</string>
     <string name="hero_early">%1$s before it resets</string>
     <string name="hero_high">Near the limit</string>
-    <string name="connect_body">Track both limits here.</string>
     <string name="connect_claude_body">Keep your computer nearby: the token comes from there.</string>
     <string name="connect_codex_body">Sign in with your ChatGPT account, right on your phone.</string>
     <string name="overview_runs_out">%1$s runs out before it resets</string>

@@ -197,7 +197,7 @@ private fun SheetOption(text: String, icon: Int? = null, danger: Boolean = false
 }
 
 @Composable
-private fun PrivacyNote() {
+internal fun PrivacyNote() {
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -539,7 +539,8 @@ internal fun SheetTitle(text: String) {
 internal fun FirstUse(onConnect: (Provider) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ViewHeading(stringResource(R.string.status_signed_out), stringResource(R.string.usage_connect_body))
-        PrimaryButton(stringResource(R.string.accounts_connect_claude), { onConnect(Provider.Claude) })
-        SecondaryButton(stringResource(R.string.accounts_connect_codex), { onConnect(Provider.Codex) })
+        Provider.entries.forEach { provider ->
+            ConnectCard(provider, onClick = { onConnect(provider) })
+        }
     }
 }
