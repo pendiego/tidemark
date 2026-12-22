@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -57,6 +58,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.getValue
@@ -389,7 +391,17 @@ private fun TidemarkApp(
     }
     // Held here so the water does not rise from zero again on a tab change or on leaving a detail.
     val tide = rememberTideMotion(isRefreshing, accounts.flatMap { usage -> usage.windows.map { it.percent } })
-    val refresh: () -> Unit = { scope.launch { refreshUsage(force = true) } }
+    val view = LocalView.current
+    // Only a refresh the user asked for buzzes, and only when every signed-in account answered.
+    val refresh: () -> Unit = {
+        scope.launch {
+            refreshUsage(force = true)
+            val signedIn = accounts.filter { it.signedIn }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && signedIn.isNotEmpty() && signedIn.all { it.error.isBlank() }) {
+                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            }
+        }
+    }
     val reconnect: (Account) -> Unit = { openSignIn(it.provider, it) }
 
     MaterialTheme(colorScheme = phoneColorScheme(), typography = AppTypography) {
