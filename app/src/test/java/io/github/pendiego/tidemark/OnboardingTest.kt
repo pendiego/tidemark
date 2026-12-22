@@ -5,7 +5,7 @@ import org.junit.Test
 
 class OnboardingTest {
     @Test
-    fun untochedShowsHello() {
+    fun untouchedShowsHello() {
         assertEquals(TidePhrase.Hello, tidePhrase(0, touched = false, renewed = false))
     }
 

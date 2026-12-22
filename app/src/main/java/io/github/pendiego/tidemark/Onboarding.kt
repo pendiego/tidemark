@@ -197,7 +197,7 @@ internal fun Onboarding(
             val usage = connected
             val readyTitle = stringResource(if (window != null) R.string.onboarding_ready_title else R.string.onboarding_connected_title)
             val readyBody = when {
-                window != null && usage != null -> {
+                window != null -> {
                     val first = "${usage.account.label} · ${stringResource(window.kind.label)}"
                     val second = if (window.resetAt > 0L) resetsLabel(window, now) else null
                     if (second == null) first else "$first\n$second"
@@ -276,21 +276,31 @@ internal fun Onboarding(
     }
 
     // Account connected: water rises from zero to the real usage while the number counts up.
-    LaunchedEffect(step, window != null) {
-        if (step != Step.Ready) return@LaunchedEffect
+    var readyEntry by remember { mutableStateOf(true) }
+    LaunchedEffect(step, window != null, window?.percent) {
+        if (step != Step.Ready) {
+            readyEntry = true
+            return@LaunchedEffect
+        }
+        val entering = readyEntry
         val target = if (window != null) window.percent / 100f else 0f
-        turnJob?.cancel()
-        tapJob?.cancel()
-        sea.level.snapTo(0f)
-        launch {
-            sea.tide.swell.animateTo(1f, tween(300))
-            sea.tide.swell.animateTo(0f, tween(1800))
+        if (entering) {
+            readyEntry = false
+            turnJob?.cancel()
+            tapJob?.cancel()
+            sea.level.snapTo(0f)
+            launch {
+                sea.tide.swell.animateTo(1f, tween(300))
+                sea.tide.swell.animateTo(0f, tween(1800))
+            }
         }
         if (window != null) {
             sea.level.animateTo(target, tween(1200, easing = TideEasing))
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (entering && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
             }
+        } else if (!entering && sea.level.value > 0f) {
+            sea.level.animateTo(0f, tween(1200, easing = TideEasing))
         }
     }
 
@@ -364,7 +374,6 @@ internal fun Onboarding(
     } else {
         Modifier
     }
-
 
     Box(
         modifier = Modifier
