@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.pendiego.tidemark.data.HIGH_USAGE_PERCENT
 import kotlinx.coroutines.launch
@@ -69,10 +71,17 @@ internal fun DrawScope.roundedPath(radius: Float) = Path().apply {
     addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radius)))
 }
 
-internal fun DrawScope.drawWater(color: Color, top: Float, amplitude: Float, wavelength: Float, phase: Float) {
-    val start = (phase.mod(1f) - 1f) * wavelength
-    val half = wavelength / 2
-    val water = Path().apply {
+/** The water of a tank filled to [level] (0..1), or null when it is empty. */
+internal fun DrawScope.waterPath(level: Float, tide: TideMotion, least: Dp, rest: Dp, swell: Dp, wavelength: Dp): Path? {
+    val shown = level * tide.rise.value
+    if (shown <= 0f) return null
+    if (shown >= 1f) return Path().apply { addRect(size.toRect()) }
+    val top = size.height - maxOf(shown * size.height, least.toPx())
+    val amplitude = rest.toPx() + swell.toPx() * tide.swell.value
+    val length = wavelength.toPx()
+    val start = (tide.phase.value.mod(1f) - 1f) * length
+    val half = length / 2
+    return Path().apply {
         moveTo(start, top)
         var x = start
         var direction = -1f
@@ -85,7 +94,6 @@ internal fun DrawScope.drawWater(color: Color, top: Float, amplitude: Float, wav
         lineTo(start, size.height)
         close()
     }
-    drawPath(water, color)
 }
 
 /** Usage tab icon: a small tank holding the fullest window. */
@@ -98,14 +106,7 @@ internal fun TideIcon(percent: Int?, tint: Color, tide: TideMotion) {
         inset(horizontal = 4.dp.toPx(), vertical = 1.dp.toPx()) {
             val outline = roundedPath(5.dp.toPx())
             clipPath(outline) {
-                val shown = level * tide.rise.value
-                if (shown >= 1f) {
-                    drawRect(water)
-                } else if (shown > 0f) {
-                    val top = size.height - maxOf(shown * size.height, 2.dp.toPx())
-                    val amplitude = 1.dp.toPx() + 1.dp.toPx() * tide.swell.value
-                    drawWater(water, top, amplitude, 10.dp.toPx(), tide.phase.value)
-                }
+                waterPath(level, tide, least = 2.dp, rest = 1.dp, swell = 1.dp, wavelength = 10.dp)?.let { drawPath(it, water) }
             }
             drawPath(outline, tint, style = Stroke(1.7.dp.toPx()))
         }

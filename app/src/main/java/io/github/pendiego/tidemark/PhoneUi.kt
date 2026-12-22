@@ -103,6 +103,7 @@ internal val Accent: Color @Composable @ReadOnlyComposable get() = colorResource
 internal val AccentActive: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.accent_active)
 internal val DangerInk: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.danger_ink)
 internal val StatusInk: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.status_ink)
+internal val OnAccent: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.on_accent)
 
 @Composable
 internal fun phoneColorScheme() =
@@ -299,7 +300,7 @@ internal fun Modifier.pressScale(source: InteractionSource): Modifier {
 
 /** A percentage that rolls up when it grows and down when it falls; still on first appearance. */
 @Composable
-internal fun RollingPercent(percent: Int, style: TextStyle) {
+internal fun RollingPercent(percent: Int, style: TextStyle, color: Color = Ink) {
     AnimatedContent(
         targetState = percent,
         transitionSpec = {
@@ -310,7 +311,7 @@ internal fun RollingPercent(percent: Int, style: TextStyle) {
         },
         label = "percent",
     ) { shown ->
-        Text("$shown%", style = style, color = Ink)
+        Text("$shown%", style = style, color = color)
     }
 }
 

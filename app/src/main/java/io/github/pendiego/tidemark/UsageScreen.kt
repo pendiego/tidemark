@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -55,6 +56,8 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -179,10 +182,18 @@ private fun OverviewList(
     PullToRefreshBox(isRefreshing = isRefreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
         ScreenColumn(scroll, side = 0.dp) {
             TideHero(critical, accounts, samples, now, tide, onOpen = { critical?.let { onOpenDetail(it.account.id) } })
+            accounts.forEach { usage ->
+                AccountBlock(
+                    usage,
+                    now,
+                    tide,
+                    bounds(usage.account.id),
+                    criticalKind = critical?.takeIf { it.account.id == usage.account.id }?.window?.kind,
+                    onOpen = { onOpenDetail(usage.account.id) },
+                    onReconnect = { onReconnect(usage.account) },
+                )
+            }
             Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                accounts.forEach { usage ->
-                    AccountCard(usage, now, tide, bounds(usage.account.id), onOpen = { onOpenDetail(usage.account.id) }, onReconnect = { onReconnect(usage.account) })
-                }
                 if (accounts.any { it.signedIn && it.hasUsage }) {
                     Text(stringResource(R.string.tank_legend), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
                 }
@@ -200,10 +211,18 @@ private fun OverviewList(
 }
 
 @Composable
-private fun AccountCard(usage: AccountUsage, now: Long, tide: TideMotion, bounds: Modifier, onOpen: () -> Unit, onReconnect: () -> Unit) {
+private fun AccountBlock(
+    usage: AccountUsage,
+    now: Long,
+    tide: TideMotion,
+    bounds: Modifier,
+    criticalKind: WindowKind?,
+    onOpen: () -> Unit,
+    onReconnect: () -> Unit,
+) {
     val opens = usage.signedIn && usage.hasUsage
     val source = remember { MutableInteractionSource() }
-    val modifier = if (opens) {
+    val press = if (opens) {
         Modifier
             .pressScale(source)
             .clip(RoundedCornerShape(16.dp))
@@ -211,53 +230,63 @@ private fun AccountCard(usage: AccountUsage, now: Long, tide: TideMotion, bounds
     } else {
         Modifier
     }
-    PaperCard(bounds.then(modifier)) {
-        Column(modifier = Modifier.animateContentSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                BrandIcon(usage.account.provider.icon)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = usage.account.name,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Ink,
-                )
-                if (opens) Icon(AppIcons.Arrow, contentDescription = null, tint = MutedInk, modifier = Modifier.size(16.dp))
+    // Half the margin outside the touch area and half inside: the text stays at 24 dp and the press has room.
+    Column(
+        modifier = Modifier
+            .padding(horizontal = 12.dp)
+            .then(bounds)
+            .then(press)
+            .fillMaxWidth()
+            .background(Bg)
+            .animateContentSize()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BrandIcon(usage.account.provider.icon)
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = usage.account.name,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge,
+                color = Ink,
+            )
+            if (opens) Icon(AppIcons.Arrow, contentDescription = null, tint = MutedInk, modifier = Modifier.size(16.dp))
+        }
+        when {
+            !usage.signedIn -> {
+                Text(stringResource(R.string.accounts_disconnected), style = MaterialTheme.typography.bodyLarge, color = MutedInk)
+                SecondaryButton(stringResource(R.string.accounts_reconnect), onReconnect)
             }
-            when {
-                !usage.signedIn -> {
-                    Text(stringResource(R.string.accounts_disconnected), style = MaterialTheme.typography.bodyLarge, color = MutedInk)
-                    SecondaryButton(stringResource(R.string.accounts_reconnect), onReconnect)
-                }
 
-                !usage.hasUsage -> if (usage.error.isBlank()) {
-                    Text(stringResource(R.string.widget_waiting_data), style = MaterialTheme.typography.bodyLarge, color = MutedInk)
-                } else {
-                    ErrorText(usage.error)
-                }
+            !usage.hasUsage -> if (usage.error.isBlank()) {
+                Text(stringResource(R.string.widget_waiting_data), style = MaterialTheme.typography.bodyLarge, color = MutedInk)
+            } else {
+                ErrorText(usage.error)
+            }
 
-                else -> {
-                    Windows(usage, now, tide)
-                    usage.windows
-                        .mapNotNull { window -> (window.pace(now) as? Pace.RunsOut)?.let { window to it.at } }
-                        .minByOrNull { it.second }
-                        ?.let { (window, at) ->
-                            Text(
-                                text = stringResource(
-                                    R.string.pace_runs_out_window,
-                                    stringResource(window.kind.label),
-                                    atLabel(LocalContext.current, at, now),
-                                ),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = DangerInk,
-                            )
-                        }
-                    if (usage.error.isNotBlank()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            ErrorText(usage.error)
-                            if (usage.refreshedAt > 0L) {
-                                Text(freshnessLabel(usage.refreshedAt), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
-                            }
+            else -> {
+                Windows(usage, now, tide)
+                usage.windows
+                    .filter { it.kind != criticalKind } // the hero already says when that one runs out
+                    .mapNotNull { window -> (window.pace(now) as? Pace.RunsOut)?.let { window to it.at } }
+                    .minByOrNull { it.second }
+                    ?.let { (window, at) ->
+                        Text(
+                            text = stringResource(
+                                R.string.pace_runs_out_window,
+                                stringResource(window.kind.label),
+                                atLabel(LocalContext.current, at, now),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = DangerInk,
+                        )
+                    }
+                if (usage.error.isNotBlank()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        ErrorText(usage.error)
+                        if (usage.refreshedAt > 0L) {
+                            Text(freshnessLabel(usage.refreshedAt), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
                         }
                     }
                 }
@@ -279,21 +308,20 @@ private fun ErrorText(error: String) {
 @Composable
 private fun Windows(usage: AccountUsage, now: Long, tide: TideMotion) {
     if (LocalDensity.current.fontScale >= 1.3f) {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            usage.windows.forEach { WindowColumn(it, now, tide, Modifier.fillMaxWidth()) }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            usage.windows.forEach { WindowTank(it, now, tide, Modifier.fillMaxWidth()) }
         }
     } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            usage.windows.forEach { WindowColumn(it, now, tide, Modifier.weight(1f)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            usage.windows.forEach { WindowTank(it, now, tide, Modifier.weight(1f)) }
         }
     }
 }
 
 @Composable
-private fun WindowColumn(window: WindowUsage, now: Long, tide: TideMotion, modifier: Modifier) {
+private fun WindowTank(window: WindowUsage, now: Long, tide: TideMotion, modifier: Modifier) {
     val label = stringResource(window.kind.label)
     val elapsed = window.elapsed(now)
-    val renewal = renewal(window.resetAt, now)
     val resets = resetsLabel(window, now)
     val summary = if (elapsed != null) {
         stringResource(R.string.window_description, label, window.percent, (elapsed * 100).toInt())
@@ -305,23 +333,8 @@ private fun WindowColumn(window: WindowUsage, now: Long, tide: TideMotion, modif
         modifier = modifier.clearAndSetSemantics { contentDescription = description },
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Row(modifier = Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TideTank(window, elapsed, tide)
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text(label, style = MaterialTheme.typography.bodyMedium, color = MutedInk)
-                RollingPercent(window.percent, MaterialTheme.typography.headlineSmall)
-                Text(stringResource(R.string.usage_used), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
-            }
-        }
-        Text(resets, style = MaterialTheme.typography.labelLarge, color = Ink2)
-        if (renewal is Renewal.In) {
-            Text(
-                stringResource(R.string.resets_in, renewal.remaining),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MutedInk,
-            )
-        }
+        Tank(window, elapsed, tide)
+        Text(resets, Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodyMedium, color = Ink2)
     }
 }
 
@@ -342,32 +355,47 @@ internal fun windowColor(window: WindowUsage): Color = when {
     else -> Ink2
 }
 
+/** One window as a tank the size of its block: water behind the number and a mark where time is. */
 @Composable
-private fun TideTank(window: WindowUsage, elapsed: Float?, tide: TideMotion) {
+private fun Tank(window: WindowUsage, elapsed: Float?, tide: TideMotion) {
     val level by animateFloatAsState(window.percent / 100f, tween(900, easing = TideEasing), label = "level")
-    val track = SurfaceWarm
     val water = windowColor(window)
-    val mark = Ink
-    val gap = SurfaceCream
-    Canvas(Modifier.size(width = 40.dp, height = 72.dp)) {
-        clipPath(roundedPath(8.dp.toPx())) {
-            drawRect(track)
-            val shown = level * tide.rise.value
-            if (shown >= 1f) {
-                drawRect(water)
-            } else if (shown > 0f) {
-                val top = size.height - maxOf(shown * size.height, 4.dp.toPx())
-                val amplitude = 2.dp.toPx() + 2.5.dp.toPx() * tide.swell.value
-                drawWater(water, top, amplitude, 20.dp.toPx(), tide.phase.value)
+    val wet = if (water == Accent) OnAccent else SurfaceCream
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(SurfaceWarm)) {
+        TankFace(window, elapsed, Ink)
+        // The same face again, in a color that reads on water, kept to where the water is.
+        TankFace(
+            window,
+            elapsed,
+            wet,
+            Modifier.matchParentSize().drawWithContent {
+                val path = waterPath(level, tide, least = 4.dp, rest = 1.5.dp, swell = 2.5.dp, wavelength = 20.dp)
+                    ?: return@drawWithContent
+                drawPath(path, water)
+                clipPath(path) { this@drawWithContent.drawContent() }
+            },
+        )
+    }
+}
+
+@Composable
+private fun TankFace(window: WindowUsage, elapsed: Float?, color: Color, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 80.dp)
+            .drawBehind {
+                if (elapsed != null) {
+                    val thickness = 2.5.dp.toPx()
+                    val y = (size.height * (1f - elapsed)).coerceIn(thickness / 2, size.height - thickness / 2)
+                    drawLine(color, Offset(size.width - 28.dp.toPx(), y), Offset(size.width, y), thickness)
+                }
             }
-        }
-        if (elapsed != null) {
-            val y = size.height * (1f - elapsed)
-            val from = Offset(-4.dp.toPx(), y)
-            val to = Offset(size.width + 4.dp.toPx(), y)
-            drawLine(gap, from, to, strokeWidth = 6.dp.toPx())
-            drawLine(mark, from, to, strokeWidth = 2.dp.toPx())
-        }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(stringResource(window.kind.label), style = MaterialTheme.typography.bodyMedium, color = color)
+        RollingPercent(window.percent, MaterialTheme.typography.headlineSmall, color)
     }
 }
 

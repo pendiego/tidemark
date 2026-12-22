@@ -11,5 +11,6 @@
     <color name="accent">#C96442</color>
     <color name="accent_active">#A9502F</color>
     <color name="danger_ink">#B53333</color>
+    <color name="on_accent">#141413</color>
     <color name="status_ink">#476044</color>
 </resources>
