@@ -1,5 +1,6 @@
 package io.github.pendiego.tidemark
 
+import android.content.Context
 import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
@@ -524,9 +525,11 @@ private fun TideChart(
                 )
             }
         }
+        // A week starts and ends on the same weekday, so clock labels would read alike: show dates.
+        fun endLabel(at: Long) = if (window.kind == WindowKind.SevenDay) dateLabel(context, at) else clockLabel(context, at, now)
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            Text(clockLabel(context, start, now), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
-            Text(clockLabel(context, window.resetAt, now), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
+            Text(endLabel(start), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
+            Text(endLabel(window.resetAt), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
         }
     }
 }
@@ -569,16 +572,18 @@ private fun DailyHistory(samples: List<UsageSample>, now: Long) {
             drawLine(quota, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
         }
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            val first = DateUtils.formatDateTime(
-                LocalContext.current,
-                days.first().date.atStartOfDay(zone).toInstant().toEpochMilli(),
-                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_NO_YEAR,
-            )
+            val first = dateLabel(LocalContext.current, days.first().date.atStartOfDay(zone).toEpochSecond())
             Text(first, style = MaterialTheme.typography.bodyMedium, color = MutedInk)
             Text(stringResource(R.string.history_today), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
         }
     }
 }
+
+private fun dateLabel(context: Context, epochSeconds: Long): String = DateUtils.formatDateTime(
+    context,
+    epochSeconds * 1000,
+    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_NO_YEAR,
+)
 
 @Composable
 private fun freshnessLabel(timestamp: Long): String {
