@@ -138,7 +138,7 @@ tasks.register("runWearDeviceDebug") {
     }
 }
 
-// Release builds (R8, not debuggable): smaller and faster on the devices. Same debug key, so they install over debug builds.
+// Release builds (R8, not debuggable): smaller and faster on the devices. Same key as debug, so they install over debug builds.
 tasks.register("runPhoneDeviceRelease") {
     group = "device"
     description = "Install and launch the R8 release build on a physical phone. Use -PphoneSerial=<serial> when auto-detection is ambiguous."

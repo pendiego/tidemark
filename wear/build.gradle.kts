@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.pendiego.tidemark"
         minSdk = 30
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.1.2"
+        versionCode = providers.gradleProperty("tidemarkVersionCode").get().toInt()
+        versionName = providers.gradleProperty("tidemarkVersionName").get()
     }
 
     compileOptions {
@@ -25,18 +25,37 @@ android {
         jvmTarget = "17"
     }
 
+    signingConfigs {
+        providers.gradleProperty("tidemarkKeystore").orNull?.let { path ->
+            create("tidemark") {
+                storeFile = file(path)
+                storePassword = providers.gradleProperty("tidemarkKeystorePassword").get()
+                keyAlias = "tidemark"
+                keyPassword = providers.gradleProperty("tidemarkKeystorePassword").get()
+            }
+        }
+    }
+
     buildFeatures {
         compose = true
     }
 
+    // Without the key (forks), both types fall back to the debug one. Sharing it lets debug and release install over each other.
+    val signing = signingConfigs.findByName("tidemark") ?: signingConfigs.getByName("debug")
     buildTypes {
+        debug {
+            signingConfig = signing
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // shortcut: signed with the local debug key for sideloading; add a real keystore before publishing.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signing
         }
+    }
+
+    androidResources {
+        localeFilters += listOf("en", "pt", "pt-rBR")
     }
 }
 
