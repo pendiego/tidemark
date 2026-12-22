@@ -11,7 +11,6 @@ import io.github.pendiego.tidemark.data.Provider
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectable
@@ -28,7 +27,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -105,7 +103,6 @@ private fun sans(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, f
 
 private fun serif(size: Int, line: Int) = sans(size, line, FontWeight.Medium).copy(fontFamily = FontFamily.Serif)
 
-/** The only place text sizes are set. */
 internal val AppTypography = Typography(
     displayMedium = sans(44, 48, FontWeight.SemiBold, "tnum"),
     headlineMedium = serif(28, 36),
@@ -150,7 +147,6 @@ private fun strokeIcon(
     }
 }.build()
 
-/** Line icons traced from the prototype's SVG set. */
 internal object AppIcons {
     val Back = strokeIcon("Back", "m15 5-7 7 7 7")
     val More = strokeIcon("More", circlePath(5f, 12f, 1f), circlePath(12f, 12f, 1f), circlePath(19f, 12f, 1f))
@@ -169,12 +165,6 @@ internal object AppIcons {
     val Check = strokeIcon("Check", "m5 12 4 4L19 6")
     val CircleCheck = strokeIcon("CircleCheck", circlePath(12f, 12f, 9f), "m8 12 3 3 5-6")
     val Arrow = strokeIcon("Arrow", "m9 5 7 7-7 7")
-    val Watch = strokeIcon(
-        "Watch",
-        "M8 7 9 2h6l1 5M8 17l1 5h6l1-5",
-        "M9 6h6a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4Z",
-        "M9 14v-3m3 3V9m3 5v-2",
-    )
     val Lock = strokeIcon(
         "Lock",
         "M8 10h8a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-5a3 3 0 0 1 3-3Z",
@@ -218,7 +208,6 @@ internal fun SectionTitle(text: String) {
     Text(text = text, style = MaterialTheme.typography.titleLarge, color = Ink)
 }
 
-/** Cream card with the paper-thin outline used across the app. */
 @Composable
 internal fun PaperCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
@@ -316,7 +305,6 @@ internal fun TextAction(
     }
 }
 
-/** Styled switch: warm track when off, ink track when on. */
 @Composable
 internal fun AppToggle(checked: Boolean) {
     Box(
@@ -371,7 +359,6 @@ internal fun CenteredNote(text: String) {
     )
 }
 
-/** Equal-width exclusive options; the selected one is outlined, not only tinted. */
 @Composable
 internal fun <T> SegmentedSwitch(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     Row(
@@ -440,7 +427,6 @@ internal fun SheetTitle(text: String) {
     )
 }
 
-/** Shown while no account is connected; both providers open their sign-in directly. */
 @Composable
 internal fun FirstUse(onConnect: (Provider) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {

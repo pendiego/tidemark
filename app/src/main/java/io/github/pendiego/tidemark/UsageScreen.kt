@@ -93,13 +93,11 @@ internal fun UsageScreen(
             delay(30_000)
         }
     }
-    // Only an account with numbers has a detail; anything else falls back to the list.
     val detail = accounts.firstOrNull { it.account.id == detailId && it.signedIn && it.hasUsage }
     LaunchedEffect(detailId, detail == null) {
         if (detailId != null && detail == null) onOpenDetail(null)
     }
     BackHandler(enabled = detail != null) { onOpenDetail(null) }
-    // Hoisted so the list keeps its position while a detail is open.
     val listScroll = rememberScrollState()
 
     Crossfade(targetState = detail?.account?.id, animationSpec = tween(200), label = "usage") { id ->
@@ -324,7 +322,6 @@ private fun windowColor(window: WindowUsage): Color = when {
     else -> Ink2
 }
 
-/** Water level = used; the straight line = how much of the window has passed. */
 @Composable
 private fun TideTank(window: WindowUsage, elapsed: Float?) {
     val level by animateFloatAsState(window.percent.coerceIn(0, 100) / 100f, tween(300), label = "level")
@@ -340,7 +337,6 @@ private fun TideTank(window: WindowUsage, elapsed: Float?) {
             } else if (level > 0f) {
                 val top = size.height - maxOf(level * size.height, 4.dp.toPx())
                 val half = 10.dp.toPx()
-                // A quadratic control point at twice the amplitude gives a 2 dp wave.
                 val control = 4.dp.toPx()
                 val wave = Path().apply {
                     moveTo(0f, top)
@@ -377,7 +373,6 @@ private fun Detail(usage: AccountUsage, isRefreshing: Boolean, now: Long, onBack
     val context = LocalContext.current
     val id = usage.account.id
     var kind by rememberSaveable(id) { mutableStateOf(WindowKind.FiveHour) }
-    // Re-read when a refresh ends too: the sample is written after the usage prefs change.
     val samples by produceState(emptyList<UsageSample>(), usage, isRefreshing) {
         value = withContext(Dispatchers.IO) { UsageHistory(context, id).read() }
     }
@@ -495,7 +490,6 @@ private fun TideChart(
                     lineTo(curve.first().first * size.width, size.height)
                     close()
                 }
-                // Translucent so the even-pace line stays visible over the 7-day (Ink2) water.
                 drawPath(area, water.copy(alpha = 0.55f))
                 drawPath(surface, water, style = Stroke(2.dp.toPx()))
             }
@@ -514,7 +508,6 @@ private fun TideChart(
         drawCircle(dot, radius = 4.dp.toPx(), center = here)
     }
     Column {
-        // Its own line so it never collides with the two end labels.
         if (elapsed in 0.2f..0.8f) {
             Box(Modifier.fillMaxWidth()) {
                 Text(
@@ -525,7 +518,6 @@ private fun TideChart(
                 )
             }
         }
-        // A week starts and ends on the same weekday, so clock labels would read alike: show dates.
         fun endLabel(at: Long) = if (window.kind == WindowKind.SevenDay) dateLabel(context, at) else clockLabel(context, at, now)
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             Text(endLabel(start), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
@@ -567,7 +559,6 @@ private fun DailyHistory(samples: List<UsageSample>, now: Long) {
                     size = Size(width, height),
                 )
             }
-            // An even week spends 1/7 of the limit per day.
             val y = size.height * (1f - 100f / 7f / top)
             drawLine(quota, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
         }

@@ -1,6 +1,7 @@
 package io.github.pendiego.tidemark.data
 
 import android.content.Context
+import android.util.Log
 import io.github.pendiego.tidemark.Pace
 import io.github.pendiego.tidemark.R
 import io.github.pendiego.tidemark.pace
@@ -67,7 +68,6 @@ class UsageRefreshManager(
 
     fun refreshAccount(account: Account) = refresh(listOf(account), force = true)
 
-    /** Failures are stored per account; the widget is redrawn and renewals checked once at the end, whatever path was taken. */
     private fun refresh(accounts: List<Account>, force: Boolean) {
         try {
             accounts.forEach { account ->
@@ -80,12 +80,11 @@ class UsageRefreshManager(
             }
         } finally {
             publish()
-            runCatching { alertPace(accounts) }
+            runCatching { alertPace(accounts) }.onFailure { Log.w("UsageRefresh", "Pace alert failed", it) }
             UsageResetWatcher(appContext).check()
         }
     }
 
-    /** Warns once per window that the current pace will not last until it resets. */
     private fun alertPace(accounts: List<Account>) {
         if (!settings.paceAlertsEnabled) return
         val usages = accountUsages(appContext).filter { it.hasUsage && it.account in accounts }
@@ -119,8 +118,6 @@ class UsageRefreshManager(
 
         usageClient.fetch(token)
             .onSuccess { refreshed ->
-                repository.save(refreshed)
-                repository.markRefreshedAt(now)
                 UsageHistory(appContext, account.id).record(
                     UsageSample(
                         now / 1000,
@@ -130,6 +127,8 @@ class UsageRefreshManager(
                         refreshed.sevenDayResetAt,
                     ),
                 )
+                repository.save(refreshed)
+                repository.markRefreshedAt(now)
                 if (!isHighUsage(current.fiveHourPercent, current.sevenDayPercent) &&
                     isHighUsage(refreshed.fiveHourPercent, refreshed.sevenDayPercent)
                 ) {
@@ -149,7 +148,6 @@ class UsageRefreshManager(
     companion object {
         const val CACHE_TTL_MS = 60_000L
 
-        // Two refreshes finishing together must not both alert.
         private val PACE_LOCK = Any()
     }
 }

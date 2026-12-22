@@ -38,7 +38,6 @@ class UsageAlertNotifier(context: Context) {
         notificationManager.notify(account.id, NOTIFICATION_ID, notification)
     }
 
-    /** False when the notification could not be posted. */
     internal fun notifyPace(account: Account, window: WindowUsage, runsOutAt: Long): Boolean {
         if (!canPostNotifications()) return false
 
@@ -114,7 +113,6 @@ class UsageAlertNotifier(context: Context) {
     }
 }
 
-/** Identifies one window of one account, for the pace alert and for remembering it was sent. */
 internal fun paceTag(account: Account, kind: WindowKind): String =
     "${account.id}_${if (kind == WindowKind.FiveHour) "5h" else "7d"}"
 

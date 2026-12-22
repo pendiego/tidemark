@@ -29,14 +29,12 @@ import java.time.Instant
 
 private class WindowViews(val label: Int, val percent: Int, val progress: Int, val reset: Int)
 
-/** Views of one provider block; all layouts use the same ids and omit what does not fit. */
 private class WidgetBlock(
     val provider: Provider,
     val section: Int,
     val title: Int,
     val metrics: Int,
     val note: Int,
-    /** Same order as [windows]: 5 hours, then 7 days. */
     val windowViews: List<WindowViews>,
 )
 
@@ -84,7 +82,6 @@ private val codexBlock = WidgetBlock(
     ),
 )
 
-/** One layout per size band, in dp; [Wide] is also the only one before API 31. */
 private enum class WidgetSize(val layout: Int, val width: Float, val height: Float) {
     Compact(R.layout.usage_widget_compact, 110f, 100f),
     Wide(R.layout.usage_widget_wide, 270f, 100f),
@@ -123,7 +120,6 @@ class UsageWidgetProvider : AppWidgetProvider() {
             val claude = usages.firstOrNull { it.active && it.account.provider == Provider.Claude }
             val codex = usages.firstOrNull { it.active && it.account.provider == Provider.Codex }
             val codexShown = codex?.signedIn == true
-            // With no account at all, the Claude block stays to carry the set-up note.
             val claudeShown = !codexShown || claude?.signedIn == true
             return RemoteViews(context.packageName, size.layout).apply {
                 bindBlock(context, size, claudeBlock, claude, claudeShown, now)
@@ -179,11 +175,9 @@ private fun RemoteViews.bindWindow(context: Context, size: WidgetSize, ids: Wind
     setTextColorRes(context, ids.reset, if (pace is Pace.RunsOut) R.color.danger_ink else R.color.muted_ink)
 }
 
-/** A clock time rather than a countdown, which would go stale between updates. */
 private fun resetText(context: Context, size: WidgetSize, window: WindowUsage, pace: Pace, now: Long): String {
     val time = when {
         pace is Pace.RunsOut -> context.getString(R.string.widget_runs_out, clockLabel(context, pace.at, now))
-        // Unknown or elapsed resets wait for fresh data.
         window.resetAt <= now -> if (size == WidgetSize.Full) context.getString(R.string.renewal_awaiting) else "--"
         size == WidgetSize.Full -> context.getString(
             if (isToday(window.resetAt, now)) R.string.resets_today else R.string.resets_later,

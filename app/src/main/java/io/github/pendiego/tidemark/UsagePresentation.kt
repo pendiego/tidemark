@@ -38,7 +38,6 @@ internal enum class WindowKind(val seconds: Long, @StringRes val label: Int) {
 
 internal data class WindowUsage(val kind: WindowKind, val percent: Int, val resetAt: Long)
 
-/** 5-hour window first, then 7-day. */
 internal val AccountUsage.windows: List<WindowUsage>
     get() = listOf(
         WindowUsage(WindowKind.FiveHour, fiveHourPercent, fiveHourResetAt),
@@ -50,11 +49,9 @@ internal sealed interface Pace {
     data object Lasts : Pace
     data object Exhausted : Pace
 
-    /** [at] is in epoch seconds. */
     data class RunsOut(val at: Long) : Pace
 }
 
-/** Fraction of the window already gone, or null when the reset time is unknown, past or too far ahead. */
 internal fun WindowUsage.elapsed(now: Long): Float? {
     if (resetAt <= now) return null
     val gone = now - (resetAt - kind.seconds)
@@ -84,7 +81,6 @@ private fun WindowUsage.level(now: Long): UsageLevel = when {
     else -> UsageLevel.Ok
 }
 
-/** The worst level among accounts with data; ties keep the first account. */
 internal fun overview(usages: List<AccountUsage>, now: Long): Overview {
     var result = Overview(UsageLevel.Ok, null)
     usages.filter { it.hasUsage }.forEach { usage ->
@@ -100,14 +96,12 @@ internal fun isToday(epochSeconds: Long, now: Long): Boolean {
         Instant.ofEpochSecond(now).atZone(zone).toLocalDate()
 }
 
-/** "16:40" today, "Fri 14:00" otherwise, in the app language and the 12/24 h setting. */
 internal fun clockLabel(context: Context, epochSeconds: Long, now: Long): String {
     var flags = DateUtils.FORMAT_SHOW_TIME
     if (!isToday(epochSeconds, now)) flags = flags or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY
     return DateUtils.formatDateTime(context, epochSeconds * 1000, flags)
 }
 
-/** "at 15:08" today, "Fri, 14:00" otherwise; fills the pace sentences. */
 internal fun atLabel(context: Context, epochSeconds: Long, now: Long): String {
     val clock = clockLabel(context, epochSeconds, now)
     return if (isToday(epochSeconds, now)) context.getString(R.string.at_today, clock) else clock

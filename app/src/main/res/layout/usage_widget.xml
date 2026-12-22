@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home-screen widget, 270x230 dp and up. RemoteViews-only views: LinearLayout, FrameLayout, TextView, ImageView, ProgressBar. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"

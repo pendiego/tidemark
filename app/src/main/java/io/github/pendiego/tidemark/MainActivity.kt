@@ -442,7 +442,6 @@ private fun TidemarkApp(
                     BottomNav(
                         selected = tab,
                         onSelect = {
-                            // Tapping the current Usage tab closes the account detail.
                             if (it == PhoneTab.Usage) detailId = null
                             tab = it
                         },

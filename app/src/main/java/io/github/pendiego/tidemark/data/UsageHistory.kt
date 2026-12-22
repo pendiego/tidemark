@@ -19,7 +19,6 @@ internal data class UsageSample(
     val sevenDayResetAt: Long,
 )
 
-/** Usage samples of one account, one CSV line each; times in epoch seconds. */
 class UsageHistory(context: Context, accountId: String) {
     private val file = File(context.applicationContext.filesDir, "history_$accountId.csv")
     private val atomicFile = AtomicFile(file)
@@ -28,23 +27,21 @@ class UsageHistory(context: Context, accountId: String) {
         // A disk failure must not fail the usage refresh.
         runCatching {
             val text = readText()
-            val samples = parseHistory(text.lines())
-            val last = samples.lastOrNull()
-            if (last != null && last.repeats(sample)) return@runCatching
+            val samples = parseHistory(text)
+            if (samples.lastOrNull()?.repeats(sample) == true) return@runCatching
             val cutoff = sample.at - KEEP_SECONDS
-            if (samples.isNotEmpty() && samples.first().at < cutoff) {
+            val torn = text.isNotEmpty() && !text.endsWith("\n")
+            if (torn || (samples.isNotEmpty() && samples.first().at < cutoff)) {
                 rewrite(samples.filter { it.at >= cutoff } + sample)
             } else {
-                // An interrupted write leaves no newline; start a fresh line so only the torn one is lost.
-                val separator = if (text.isEmpty() || text.endsWith("\n")) "" else "\n"
-                file.appendText(separator + sample.line())
+                file.appendText(sample.line())
             }
         }
         Unit
     }
 
     internal fun read(): List<UsageSample> = synchronized(LOCK) {
-        runCatching { parseHistory(readText().lines()) }.getOrDefault(emptyList())
+        runCatching { parseHistory(readText()) }.getOrDefault(emptyList())
     }
 
     fun clear() = synchronized(LOCK) { atomicFile.delete() }
@@ -71,7 +68,6 @@ class UsageHistory(context: Context, accountId: String) {
     private fun UsageSample.line() = "$at,$fiveHourPercent,$sevenDayPercent,$fiveHourResetAt,$sevenDayResetAt\n"
 
     private companion object {
-        // The UI and the alarm receiver both record.
         val LOCK = Any()
         const val KEEP_SECONDS = 15 * 86_400L
     }
@@ -86,17 +82,16 @@ private fun UsageSample.repeats(next: UsageSample): Boolean =
         sameWindow(fiveHourResetAt, next.fiveHourResetAt, WindowKind.FiveHour) &&
         sameWindow(sevenDayResetAt, next.sevenDayResetAt, WindowKind.SevenDay)
 
-/** Skips anything that is not five numbers, such as an interrupted write. */
-internal fun parseHistory(lines: List<String>): List<UsageSample> = lines.mapNotNull { line ->
+internal fun parseHistory(text: String): List<UsageSample> =
+    // An unterminated last line is a torn write: its last number may be cut short.
+    text.substring(0, text.lastIndexOf('\n') + 1).lines().mapNotNull { line ->
     val fields = line.split(',').map { it.toLongOrNull() ?: return@mapNotNull null }
     if (fields.size != 5) return@mapNotNull null
     UsageSample(fields[0], fields[1].toInt(), fields[2].toInt(), fields[3], fields[4])
 }
 
-/** [points] of the 7-day limit spent on [date]; null when there is no data yet. */
 internal data class DaySpend(val date: LocalDate, val points: Int?)
 
-/** The 14 days ending [today], oldest first. */
 internal fun dailySpend(samples: List<UsageSample>, today: LocalDate, zone: ZoneId): List<DaySpend> {
     fun day(at: Long) = Instant.ofEpochSecond(at).atZone(zone).toLocalDate()
     val spent = mutableMapOf<LocalDate, Int>()
@@ -115,7 +110,6 @@ internal fun dailySpend(samples: List<UsageSample>, today: LocalDate, zone: Zone
     }
 }
 
-/** (time fraction, usage fraction) points of the current window, from its start to [now]. */
 internal fun windowCurve(window: WindowUsage, samples: List<UsageSample>, now: Long): List<Pair<Float, Float>> {
     val elapsed = window.elapsed(now) ?: return emptyList()
     val start = window.resetAt - window.kind.seconds
