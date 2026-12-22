@@ -234,13 +234,11 @@ internal fun Onboarding(
         }
     }
 
-    // Opening: water and buoy rise together while the wave settles.
     LaunchedEffect(Unit) {
         launch { sea.tide.rise.animateTo(1f, tween(1200, easing = TideEasing)) }
         sea.tide.swell.animateTo(0f, tween(1800))
     }
 
-    // Continuous wave, guarded against system animations being off.
     LaunchedEffect(Unit) {
         if (coroutineContext[MotionDurationScale]?.scaleFactor == 0f) return@LaunchedEffect
         while (true) {
@@ -248,7 +246,6 @@ internal fun Onboarding(
         }
     }
 
-    // Idle invitation: 0.35 -> 0.42 -> 0.35 after 2.5 s, repeating every 6 s until the first touch.
     LaunchedEffect(step, touched) {
         if (step != Step.Welcome || touched) return@LaunchedEffect
         if (coroutineContext[MotionDurationScale]?.scaleFactor == 0f) return@LaunchedEffect
@@ -260,7 +257,6 @@ internal fun Onboarding(
         }
     }
 
-    // Water lowering when entering the provider choice, and returning when going back.
     LaunchedEffect(step) {
         when (step) {
             Step.Welcome -> if (sea.level.value < 0.35f && !touched) {
@@ -275,7 +271,6 @@ internal fun Onboarding(
         }
     }
 
-    // Account connected: water rises from zero to the real usage while the number counts up.
     var readyEntry by remember { mutableStateOf(true) }
     LaunchedEffect(step, window != null, window?.percent) {
         if (step != Step.Ready) {
@@ -304,7 +299,6 @@ internal fun Onboarding(
         }
     }
 
-    // The full-level buzz fires once per arrival at 100%.
     var fullBuzzed by remember { mutableStateOf(false) }
     LaunchedEffect(percent >= 100, step) {
         if (step == Step.Welcome && percent >= 100) {
