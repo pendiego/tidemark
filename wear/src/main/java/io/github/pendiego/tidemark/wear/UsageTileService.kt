@@ -163,7 +163,6 @@ class UsageTileService : TileService() {
             .setWidth(dp(size + 2f))
             .setHeight(dp(size + 2f))
             .apply {
-                // Only Claude's mark is already light; the others are dark ink and need light tint.
                 if (reading.provider != ICON_CLAUDE) {
                     setColorFilter(LayoutElementBuilders.ColorFilter.Builder().setTint(argb(COLOR_SURFACE)).build())
                 }

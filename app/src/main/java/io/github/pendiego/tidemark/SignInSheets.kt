@@ -141,7 +141,8 @@ internal fun TokenSheet(
 private const val OPENCODE_CONSOLE_URL = "https://opencode.ai/console"
 
 @Composable
-internal fun CodexSheet(
+internal fun DeviceSheet(
+    provider: Provider,
     code: String?,
     status: String,
     failed: Boolean,
@@ -150,25 +151,25 @@ internal fun CodexSheet(
     onDismiss: () -> Unit,
 ) {
     AppSheet(onDismiss = onDismiss) {
-        SheetTitle(stringResource(R.string.accounts_connect, Provider.Codex.title))
+        SheetTitle(stringResource(R.string.accounts_connect, provider.title))
         if (code != null) {
-            GuideStep(1, stringResource(R.string.codex_step_1)) {
+            GuideStep(1, stringResource(R.string.device_step_1)) {
                 CodeBox(code, MaterialTheme.typography.headlineSmall)
             }
         } else if (!failed) {
             Text(
-                text = stringResource(R.string.codex_login_requesting),
+                text = stringResource(R.string.device_login_requesting),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MutedInk,
             )
         }
-        GuideStep(2, stringResource(R.string.codex_step_2))
-        GuideStep(3, stringResource(R.string.codex_step_3))
+        GuideStep(2, stringResource(if (provider == Provider.Copilot) R.string.copilot_step_2 else R.string.codex_step_2))
+        GuideStep(3, stringResource(R.string.device_step_3))
         if (failed) {
-            PrimaryButton(text = stringResource(R.string.codex_login_retry), onClick = onRetry)
+            PrimaryButton(text = stringResource(R.string.device_login_retry), onClick = onRetry)
         } else {
             PrimaryButton(
-                text = stringResource(R.string.codex_login_open),
+                text = stringResource(R.string.device_login_open),
                 enabled = code != null,
                 onClick = onOpen,
             )
@@ -176,7 +177,9 @@ internal fun CodexSheet(
         if (status.isNotBlank()) {
             if (failed) ErrorText(status) else CenteredNote(status)
         }
-        CenteredNote(stringResource(R.string.codex_login_help))
-        SecondaryButton(text = stringResource(R.string.codex_login_cancel), onClick = onDismiss)
+        CenteredNote(
+            stringResource(if (provider == Provider.Copilot) R.string.copilot_login_note else R.string.codex_login_help),
+        )
+        SecondaryButton(text = stringResource(R.string.device_login_cancel), onClick = onDismiss)
     }
 }

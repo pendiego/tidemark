@@ -13,7 +13,6 @@ internal data class ProviderUsage(
     val error: String = "",
 )
 
-/** Latest usage of a provider stored as an arbitrary list of windows. */
 internal class ProviderUsageRepository(context: Context, accountId: String) {
     private val prefs = context.applicationContext.getSharedPreferences("provider_usage_$accountId", Context.MODE_PRIVATE)
 
@@ -78,7 +77,6 @@ internal fun providerVault(context: Context, account: Account) =
 
 internal class SignInRejectedException(@StringRes messageRes: Int) : UserMessageException(messageRes)
 
-/** Refreshes usage of a provider with a pasted key or rotated token, keeping its own blob. */
 internal class ProviderRefresher(
     context: Context,
     private val account: Account,
@@ -98,6 +96,7 @@ internal class ProviderRefresher(
         val fetched = try {
             when (account.provider) {
                 Provider.OpenCode -> OpenCodeApi.fetchUsage(vault.readToken().orEmpty())
+                Provider.Copilot -> CopilotApi.fetchUsage(CopilotAccount(appContext, account).accessToken())
                 else -> error("Unsupported provider ${account.provider.id}")
             }
         } catch (e: SignInRejectedException) {
@@ -128,7 +127,11 @@ internal class ProviderRefresher(
     }
 
     fun signOut() = synchronized(LOCK) {
-        vault.saveToken("")
+        if (account.provider == Provider.Copilot) {
+            CopilotAccount(appContext, account).signOut()
+        } else {
+            vault.saveToken("")
+        }
         repository.clear()
     }
 }

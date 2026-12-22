@@ -7,7 +7,6 @@ import com.google.android.gms.wearable.DataMap
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** One usage window as sent over `/accounts`. */
 data class WearWindow(val kind: String, val percent: Int, val resetAt: Long)
 
 /** The phone's view of one account, as sent over `/accounts`. */

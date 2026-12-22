@@ -35,13 +35,12 @@ class UsageRefreshManager(
     /** Whether background refresh has anything to do. */
     fun hasAnyAccount(): Boolean = registry.all().isNotEmpty()
 
-    /** Makes [account] the one the widget, Tile and complications show for its provider. */
+    /** Makes [account] the active one for its provider. */
     fun setActive(account: Account) {
         registry.setActive(account)
         publish()
     }
 
-    /** Makes [account] active for its provider and one of the two feature slots. */
     fun feature(account: Account) {
         registry.feature(account)
         publish()
@@ -63,7 +62,7 @@ class UsageRefreshManager(
                 CodexAccount(appContext, account.id).signOut()
                 CodexRepository(appContext, account.id).clear()
             }
-            Provider.OpenCode -> ProviderRefresher(appContext, account).signOut()
+            Provider.OpenCode, Provider.Copilot -> ProviderRefresher(appContext, account).signOut()
         }
         UsageHistory(appContext, account.id).clear()
         registry.remove(account.id)
@@ -83,7 +82,7 @@ class UsageRefreshManager(
                         when (account.provider) {
                             Provider.Claude -> refreshClaude(account, force)
                             Provider.Codex -> CodexRefresher(appContext, account).refreshIfStale(force)
-                            Provider.OpenCode -> ProviderRefresher(appContext, account).refreshIfStale(force)
+                            Provider.OpenCode, Provider.Copilot -> ProviderRefresher(appContext, account).refreshIfStale(force)
                         }
                     }
                 }

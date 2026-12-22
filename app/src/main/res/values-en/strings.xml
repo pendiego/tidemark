@@ -22,6 +22,8 @@
     <string name="accounts_claude_no_token">Claude Code · no token saved on this phone</string>
     <string name="accounts_codex_plan">ChatGPT %1$s</string>
     <string name="accounts_codex_disconnected">ChatGPT · connect your account to track usage</string>
+    <string name="accounts_copilot_plan">GitHub Copilot %1$s</string>
+    <string name="accounts_copilot_disconnected">GitHub · connect your account to track usage</string>
     <string name="accounts_connect">Connect %1$s</string>
     <string name="accounts_opencode_key_saved">OpenCode Go · key saved on this phone</string>
     <string name="accounts_opencode_no_key">OpenCode Go · no key saved on this phone</string>
@@ -40,6 +42,7 @@
     <string name="accounts_disconnect_claude_body">The token saved on this phone will be deleted and usage will stop updating.</string>
     <string name="accounts_disconnect_codex_body">Codex usage stops showing on the phone and the watch. Your ChatGPT account stays active elsewhere.</string>
     <string name="accounts_disconnect_opencode_body">The key saved on this phone will be deleted and usage will stop updating. To revoke the key, use the OpenCode Console.</string>
+    <string name="accounts_disconnect_copilot_body">The access saved on this phone will be deleted and usage will stop updating. To revoke it, open Applications in GitHub settings.</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_language_section">Language</string>
@@ -55,7 +58,7 @@
     <string name="settings_renewal_helper">Notify when a limit you used returns to zero.</string>
     <string name="settings_exact_alarm_note">Without the alarm permission, Android may delay the renewal alert by up to 1 hour.</string>
     <string name="settings_allow_exact_alarms">Allow alerts on time</string>
-    <string name="settings_unofficial_note">Tidemark is unofficial. It is not affiliated with Anthropic, OpenAI or any other AI company.\nBased on Claude Usage Companion by gahingwoo (MIT license).</string>
+    <string name="settings_unofficial_note">Tidemark is unofficial. It is not affiliated with Anthropic, OpenAI, OpenCode, GitHub or any other AI company.\nBased on Claude Usage Companion by gahingwoo (MIT license).</string>
 
     <string name="language_system">System</string>
 
@@ -74,16 +77,18 @@
     <string name="opencode_step_3">Copy the key and paste it here.</string>
     <string name="opencode_token_label">API key</string>
 
-    <string name="codex_step_1">This is your code:</string>
+    <string name="device_step_1">This is your code:</string>
     <string name="codex_step_2">Open the OpenAI page, sign in and paste the code.</string>
-    <string name="codex_step_3">Come back here. The connection finishes by itself.</string>
-    <string name="codex_login_requesting">Requesting access code…</string>
-    <string name="codex_login_open">Copy code and open page</string>
-    <string name="codex_login_waiting">Waiting for your approval…</string>
-    <string name="codex_login_retry">Try again</string>
+    <string name="copilot_step_2">Open the GitHub page, sign in and paste the code.</string>
+    <string name="device_step_3">Come back here. The connection finishes by itself.</string>
+    <string name="device_login_requesting">Requesting access code…</string>
+    <string name="device_login_open">Copy code and open page</string>
+    <string name="device_login_waiting">Waiting for your approval…</string>
+    <string name="device_login_retry">Try again</string>
     <string name="codex_login_help">Did the page refuse the code? Turn on device code login under Security in your ChatGPT settings.</string>
-    <string name="codex_login_cancel">Cancel</string>
-    <string name="codex_login_code_expired">Code expired. Try again.</string>
+    <string name="copilot_login_note">Tidemark only asks to read your profile. It does not access private repositories.</string>
+    <string name="device_login_cancel">Cancel</string>
+    <string name="device_login_code_expired">Code expired. Try again.</string>
 
     <string name="renewal_awaiting">Waiting for reset</string>
     <string name="renewal_unknown">Reset time unavailable</string>
@@ -118,6 +123,11 @@
     <string name="error_opencode_key">Key rejected by OpenCode.</string>
     <string name="error_opencode_plan">This key doesn\'t have an active Go subscription.</string>
     <string name="error_opencode_usage">OpenCode Go usage unavailable (HTTP %1$d).</string>
+    <string name="error_copilot_signin">GitHub sign-in failed (%1$s).</string>
+    <string name="error_copilot_denied">You canceled access on GitHub.</string>
+    <string name="error_copilot_expired">GitHub sign-in expired. Sign in again.</string>
+    <string name="error_copilot_usage">Copilot usage unavailable (HTTP %1$d). Check that your account has Copilot.</string>
+    <string name="error_copilot_no_limit">Your Copilot account doesn\'t report a monthly limit.</string>
 
     <string name="hero_runs_out">Runs out %1$s</string>
     <string name="hero_early">%1$s before it resets</string>
@@ -125,6 +135,7 @@
     <string name="connect_claude_body">Keep your computer nearby: the token comes from there.</string>
     <string name="connect_codex_body">Sign in with your ChatGPT account, right on your phone.</string>
     <string name="connect_opencode_body">Paste an API key from the OpenCode Console.</string>
+    <string name="connect_copilot_body">Sign in with your GitHub account, right on your phone.</string>
     <string name="overview_runs_out">%1$s runs out before it resets</string>
     <string name="usage_used">used</string>
     <string name="resets_today">Resets at %1$s</string>

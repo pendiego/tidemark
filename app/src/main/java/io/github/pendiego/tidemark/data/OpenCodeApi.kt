@@ -6,7 +6,6 @@ import io.github.pendiego.tidemark.WindowUsage
 import org.json.JSONObject
 import java.time.Instant
 
-/** OpenCode Go usage endpoint. */
 internal object OpenCodeApi {
     private const val USAGE_URL = "https://opencode.ai/inference/go/v1/usage"
     private const val FALLBACK_USAGE_URL = "https://opencode.ai/zen/go/v1/usage"

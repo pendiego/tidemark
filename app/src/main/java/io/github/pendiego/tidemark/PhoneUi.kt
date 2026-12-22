@@ -504,6 +504,7 @@ internal val Provider.icon: Int
         Provider.Claude -> R.drawable.ic_brand_claude
         Provider.Codex -> R.drawable.ic_brand_codex
         Provider.OpenCode -> R.drawable.ic_brand_opencode
+        Provider.Copilot -> R.drawable.ic_brand_copilot
     }
 
 internal val Provider.connectBody: Int
@@ -511,6 +512,7 @@ internal val Provider.connectBody: Int
         Provider.Claude -> R.string.connect_claude_body
         Provider.Codex -> R.string.connect_codex_body
         Provider.OpenCode -> R.string.connect_opencode_body
+        Provider.Copilot -> R.string.connect_copilot_body
     }
 
 internal val Provider.disconnectBody: Int
@@ -518,6 +520,7 @@ internal val Provider.disconnectBody: Int
         Provider.Claude -> R.string.accounts_disconnect_claude_body
         Provider.Codex -> R.string.accounts_disconnect_codex_body
         Provider.OpenCode -> R.string.accounts_disconnect_opencode_body
+        Provider.Copilot -> R.string.accounts_disconnect_copilot_body
     }
 
 @OptIn(ExperimentalMaterial3Api::class)

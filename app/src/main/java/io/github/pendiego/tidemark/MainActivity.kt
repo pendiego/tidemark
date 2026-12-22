@@ -93,9 +93,8 @@ import io.github.pendiego.tidemark.data.AppLanguage
 import io.github.pendiego.tidemark.data.AppUpdater
 import io.github.pendiego.tidemark.data.ClaudeAccount
 import io.github.pendiego.tidemark.data.ClaudeUsageClient
-import io.github.pendiego.tidemark.data.CodexAccount
-import io.github.pendiego.tidemark.data.CodexApi
 import io.github.pendiego.tidemark.data.CodexRepository
+import io.github.pendiego.tidemark.data.DeviceLogin
 import io.github.pendiego.tidemark.data.MAX_ACCOUNT_NAME
 import io.github.pendiego.tidemark.data.OpenCodeApi
 import io.github.pendiego.tidemark.data.Provider
@@ -109,6 +108,7 @@ import io.github.pendiego.tidemark.data.UserMessageException
 import io.github.pendiego.tidemark.data.WearSyncRepository
 import io.github.pendiego.tidemark.data.accountUsages
 import io.github.pendiego.tidemark.data.providerVault
+import io.github.pendiego.tidemark.data.startDeviceLogin
 import io.github.pendiego.tidemark.data.userMessage
 import io.github.pendiego.tidemark.widget.UsageWidgetProvider
 import kotlinx.coroutines.CancellationException
@@ -187,9 +187,9 @@ private fun TidemarkApp(
     var onboarding by rememberSaveable { mutableStateOf(initialAccounts.isEmpty() && !openSettings) }
     var detailId by rememberSaveable { mutableStateOf<String?>(null) }
     var tokenProvider by remember { mutableStateOf<Provider?>(null) }
-    var showCodexSheet by remember { mutableStateOf(false) }
+    var deviceProvider by remember { mutableStateOf<Provider?>(null) }
     var tokenTarget by remember { mutableStateOf<Account?>(null) }
-    var codexTarget by remember { mutableStateOf<Account?>(null) }
+    var deviceTarget by remember { mutableStateOf<Account?>(null) }
     var renaming by remember { mutableStateOf<Account?>(null) }
     var renameText by remember { mutableStateOf("") }
     var confirmRemove by remember { mutableStateOf<Account?>(null) }
@@ -208,10 +208,10 @@ private fun TidemarkApp(
     var tileShowsSevenDay by remember { mutableStateOf(settings.tileShowsSevenDay) }
     var highUsageAlertsEnabled by remember { mutableStateOf(settings.highUsageAlertsEnabled) }
     var paceAlertsEnabled by remember { mutableStateOf(settings.paceAlertsEnabled) }
-    var codexLogin by remember { mutableStateOf<CodexApi.DeviceCode?>(null) }
-    var codexStatus by remember { mutableStateOf("") }
-    var codexFailed by remember { mutableStateOf(false) }
-    var codexJob by remember { mutableStateOf<Job?>(null) }
+    var deviceLogin by remember { mutableStateOf<DeviceLogin?>(null) }
+    var deviceStatus by remember { mutableStateOf("") }
+    var deviceFailed by remember { mutableStateOf(false) }
+    var deviceJob by remember { mutableStateOf<Job?>(null) }
     var tokenStatus by remember { mutableStateOf("") }
     var tokenBusy by remember { mutableStateOf(false) }
     val resetWatcher = remember { UsageResetWatcher(context) }
@@ -382,7 +382,7 @@ private fun TidemarkApp(
             .filter { it.account.provider == Provider.Codex }
             .map { CodexRepository(context, it.account.id) }
         val providerRepositories = accounts
-            .filter { it.account.provider == Provider.OpenCode }
+            .filter { it.account.provider == Provider.OpenCode || it.account.provider == Provider.Copilot }
             .map { ProviderUsageRepository(context, it.account.id) }
         registry.registerListener(listener)
         settings.registerListener(listener)
@@ -398,24 +398,24 @@ private fun TidemarkApp(
         }
     }
 
-    fun startCodexLogin() {
-        codexJob?.cancel()
-        codexFailed = false
-        codexStatus = ""
-        codexLogin = null
-        codexJob = scope.launch {
+    fun beginDeviceLogin(provider: Provider) {
+        deviceJob?.cancel()
+        deviceFailed = false
+        deviceStatus = ""
+        deviceLogin = null
+        deviceJob = scope.launch {
             try {
-                val code = withContext(Dispatchers.IO) { CodexApi.requestDeviceCode() }
-                codexLogin = code
-                codexStatus = ""
-                // Codes expire after 15 minutes on the OpenAI side.
+                val login = withContext(Dispatchers.IO) { startDeviceLogin(context, provider) }
+                deviceLogin = login
+                deviceStatus = ""
+                // Codes expire after 15 minutes on the provider side.
                 val deadline = System.currentTimeMillis() + 15 * 60_000L
-                var approved: CodexApi.DeviceAuthorization? = null
+                var approved: ((Account) -> Unit)? = null
                 while (approved == null) {
-                    if (System.currentTimeMillis() > deadline) throw UserMessageException(R.string.codex_login_code_expired)
-                    delay(code.intervalSeconds * 1000)
+                    if (System.currentTimeMillis() > deadline) throw UserMessageException(R.string.device_login_code_expired)
+                    delay(login.intervalSeconds * 1000)
                     approved = try {
-                        withContext(Dispatchers.IO) { CodexApi.pollDeviceCode(code) }
+                        withContext(Dispatchers.IO) { login.poll() }
                     } catch (e: IOException) {
                         // Android blocks network for backgrounded apps (the user is in the browser),
                         // which surfaces as DNS/connect failures; keep polling until they return.
@@ -423,13 +423,13 @@ private fun TidemarkApp(
                         null
                     }
                 }
-                val authorization = checkNotNull(approved)
-                codexStatus = context.getString(R.string.status_connecting)
-                val target = codexTarget
+                val store = checkNotNull(approved)
+                deviceStatus = context.getString(R.string.status_connecting)
+                val target = deviceTarget
                 val account = withContext(Dispatchers.IO) {
-                    val created = target ?: registry.add(Provider.Codex)
+                    val created = target ?: registry.add(provider)
                     try {
-                        CodexAccount(context, created.id).completeLogin(authorization)
+                        store(created)
                     } catch (e: Exception) {
                         if (target == null) refreshManager.remove(created)
                         throw e
@@ -437,27 +437,27 @@ private fun TidemarkApp(
                     created
                 }
                 afterConnect(account)
-                codexStatus = ""
-                showCodexSheet = false
+                deviceStatus = ""
+                deviceProvider = null
             } catch (e: CancellationException) {
-                codexStatus = ""
+                deviceStatus = ""
                 throw e
             } catch (e: Exception) {
-                codexFailed = true
-                codexStatus = e.userMessage(context, R.string.login_failed, Provider.Codex.title)
+                deviceFailed = true
+                deviceStatus = e.userMessage(context, R.string.login_failed, provider.title)
             } finally {
-                codexLogin = null
+                deviceLogin = null
             }
         }
     }
 
-    fun openCodexPage() {
-        val code = codexLogin ?: return
-        clipboard.setText(AnnotatedString(code.userCode))
+    fun openDevicePage() {
+        val login = deviceLogin ?: return
+        clipboard.setText(AnnotatedString(login.userCode))
         runCatching {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(CodexApi.VERIFICATION_URL)))
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(login.pageUrl)))
         }
-        codexStatus = context.getString(R.string.codex_login_waiting)
+        deviceStatus = context.getString(R.string.device_login_waiting)
     }
 
     fun feature(account: Account) {
@@ -475,10 +475,10 @@ private fun TidemarkApp(
                 tokenStatus = ""
                 tokenProvider = provider
             }
-            Provider.Codex -> {
-                codexTarget = target
-                showCodexSheet = true
-                startCodexLogin()
+            Provider.Codex, Provider.Copilot -> {
+                deviceTarget = target
+                deviceProvider = provider
+                beginDeviceLogin(provider)
             }
         }
     }
@@ -507,7 +507,7 @@ private fun TidemarkApp(
         }
     }
     val reconnect: (Account) -> Unit = { openSignIn(it.provider, it) }
-    val connected = accounts.firstOrNull { it.signedIn }.takeIf { tokenProvider == null && !showCodexSheet }
+    val connected = accounts.firstOrNull { it.signedIn }.takeIf { tokenProvider == null && deviceProvider == null }
     val askAlerts = renewalAlertsEnabled &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -706,16 +706,17 @@ private fun TidemarkApp(
                     }
                 }
 
-                if (showCodexSheet) {
-                    CodexSheet(
-                        code = codexLogin?.userCode,
-                        status = codexStatus,
-                        failed = codexFailed,
-                        onOpen = { openCodexPage() },
-                        onRetry = { startCodexLogin() },
+                deviceProvider?.let { provider ->
+                    DeviceSheet(
+                        provider = provider,
+                        code = deviceLogin?.userCode,
+                        status = deviceStatus,
+                        failed = deviceFailed,
+                        onOpen = { openDevicePage() },
+                        onRetry = { beginDeviceLogin(provider) },
                         onDismiss = {
-                            showCodexSheet = false
-                            codexJob?.cancel()
+                            deviceProvider = null
+                            deviceJob?.cancel()
                         },
                     )
                 }

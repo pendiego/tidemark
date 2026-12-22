@@ -83,7 +83,6 @@ abstract class UsageComplicationService : SuspendingComplicationDataSourceServic
     private fun build(type: ComplicationType, u: ComplicationUsage, tap: PendingIntent?): ComplicationData? {
         val percent = u.fiveHourPercent
         // The brand mark names the provider, so the short slots spend their few characters on numbers.
-        // Faces draw the mark as-is: only Claude's mark is light; dark marks need light ink on a black face.
         val mark = Icon.createWithResource(this, u.icon).apply { if (u.icon != R.drawable.ic_brand_claude) setTint(SURFACE) }
         val icon = MonochromaticImage.Builder(mark).build()
         val percentText = text(percent?.let { "$it%" } ?: "--")

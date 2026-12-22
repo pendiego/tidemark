@@ -144,7 +144,6 @@ class UsageWidgetProvider : AppWidgetProvider() {
 
 private fun visibleIf(visible: Boolean): Int = if (visible) View.VISIBLE else View.GONE
 
-/** Fills one feature block, or replaces its meters with a single note when it has no data. */
 private fun RemoteViews.bindBlock(
     context: Context,
     size: WidgetSize,

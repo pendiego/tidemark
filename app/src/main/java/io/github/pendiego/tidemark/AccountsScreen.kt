@@ -169,6 +169,11 @@ private fun AccountCard(
                     Provider.OpenCode -> stringResource(
                         if (connected) R.string.accounts_opencode_key_saved else R.string.accounts_opencode_no_key,
                     )
+                    Provider.Copilot -> if (connected) {
+                        stringResource(R.string.accounts_copilot_plan, usage.planType).trim()
+                    } else {
+                        stringResource(R.string.accounts_copilot_disconnected)
+                    }
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MutedInk,

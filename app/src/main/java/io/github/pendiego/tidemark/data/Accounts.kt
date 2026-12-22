@@ -10,6 +10,7 @@ enum class Provider(val id: String, val title: String) {
     Claude("claude", "Claude"),
     Codex("codex", "Codex"),
     OpenCode("opencode", "OpenCode Go"),
+    Copilot("copilot", "Copilot"),
 }
 
 data class Account(val id: String, val provider: Provider, val name: String) {
@@ -26,9 +27,8 @@ internal fun defaultAccountName(provider: Provider, taken: Collection<String>): 
 /** One account with the last usage the phone saw for it, whichever provider it belongs to. */
 internal data class AccountUsage(
     val account: Account,
-    /** Feature slot for the widget and Tile. */
     val slotted: Boolean,
-    /** Featured on the widget, Tile and complications for its provider. */
+    /** The provider's active account, used by watch-face complications. */
     val active: Boolean,
     val signedIn: Boolean,
     val hasUsage: Boolean,
@@ -52,7 +52,7 @@ class AccountRegistry(context: Context) {
     fun unregisterListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
         prefs.unregisterOnSharedPreferenceChangeListener(listener)
 
-    /** Claude accounts first, then Codex; creation order within a provider. */
+    /** Provider order, then creation order within a provider. */
     fun all(): List<Account> = synchronized(LOCK) {
         migrateLegacy()
         readList()
@@ -69,7 +69,6 @@ class AccountRegistry(context: Context) {
         prefs.edit().putString(activeKey(account.provider), account.id).apply()
     }
 
-    /** Makes [account] active for its provider and one of the up to two accounts on the widget and Tile. */
     fun feature(account: Account) = synchronized(LOCK) {
         val existing = readList().map { it.id }.toSet()
         val picked = slotPicks().filter { it in existing }
@@ -164,7 +163,7 @@ class AccountRegistry(context: Context) {
     }
 }
 
-/** The up to two accounts on the widget and the Tile: the user's picks, then each provider's active one, then the rest. */
+/** Up to two accounts on the widget and Tile: picks first, then active, then the rest; returned in account-list order. */
 internal fun slotAccounts(accounts: List<Account>, picked: List<String>, active: Set<String>): List<Account> =
     accounts.sortedBy { if (it.id in picked) 0 else if (it.id in active) 1 else 2 }
         .take(2)
@@ -210,7 +209,7 @@ internal fun accountUsages(context: Context): List<AccountUsage> {
                     refreshedAt = repository.lastRefreshAt(),
                 )
             }
-            Provider.OpenCode -> {
+            Provider.OpenCode, Provider.Copilot -> {
                 val vault = providerVault(context, account)
                 val repository = ProviderUsageRepository(context, account.id)
                 val usage = repository.read()
