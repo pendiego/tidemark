@@ -1,15 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home-screen widget. RemoteViews-only views: LinearLayout, TextView, ImageView, ProgressBar. -->
+<!-- Home-screen widget, 270x230 dp and up. RemoteViews-only views: LinearLayout, FrameLayout, TextView, ImageView, ProgressBar. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_root"
+    android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp">
 
-    <!-- Claude -->
     <LinearLayout
+        android:id="@+id/widget_claude_section"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
@@ -36,7 +39,7 @@
                 android:fontFamily="serif"
                 android:singleLine="true"
                 android:text="Claude"
-                android:textColor="@color/widget_fg"
+                android:textColor="@color/ink"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -51,7 +54,7 @@
             android:id="@+id/widget_claude_metrics"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="8dp"
             android:orientation="horizontal">
 
             <LinearLayout
@@ -66,18 +69,17 @@
                     android:layout_height="wrap_content"
                     android:singleLine="true"
                     android:text="@string/window_5h"
-                    android:textColor="@color/widget_muted"
+                    android:textColor="@color/muted_ink"
                     android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/widget_claude_five_percent"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
                     android:fontFamily="sans-serif-medium"
                     android:singleLine="true"
                     android:text="--"
-                    android:textColor="@color/widget_fg"
+                    android:textColor="@color/ink"
                     android:textSize="20sp" />
 
                 <ProgressBar
@@ -85,7 +87,7 @@
                     style="?android:attr/progressBarStyleHorizontal"
                     android:layout_width="match_parent"
                     android:layout_height="4dp"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="4dp"
                     android:max="100"
                     android:progress="0"
                     android:progressDrawable="@drawable/widget_meter_five" />
@@ -95,11 +97,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:lineSpacingExtra="1dp"
-                    android:maxLines="3"
-                    android:text="@string/widget_reset_placeholder"
-                    android:textColor="@color/widget_muted"
-                    android:textSize="10sp" />
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:text="--"
+                    android:textColor="@color/muted_ink"
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <ImageView
@@ -108,7 +110,7 @@
                 android:layout_gravity="center_vertical"
                 android:layout_marginStart="10dp"
                 android:layout_marginEnd="10dp"
-                android:background="@color/widget_border_soft"
+                android:background="@color/surface_warm"
                 android:importantForAccessibility="no" />
 
             <LinearLayout
@@ -123,18 +125,17 @@
                     android:layout_height="wrap_content"
                     android:singleLine="true"
                     android:text="@string/window_7d"
-                    android:textColor="@color/widget_muted"
+                    android:textColor="@color/muted_ink"
                     android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/widget_claude_seven_percent"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
                     android:fontFamily="sans-serif-medium"
                     android:singleLine="true"
                     android:text="--"
-                    android:textColor="@color/widget_fg"
+                    android:textColor="@color/ink"
                     android:textSize="20sp" />
 
                 <ProgressBar
@@ -142,7 +143,7 @@
                     style="?android:attr/progressBarStyleHorizontal"
                     android:layout_width="match_parent"
                     android:layout_height="4dp"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="4dp"
                     android:max="100"
                     android:progress="0"
                     android:progressDrawable="@drawable/widget_meter_week" />
@@ -152,11 +153,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:lineSpacingExtra="1dp"
-                    android:maxLines="3"
-                    android:text="@string/widget_reset_placeholder"
-                    android:textColor="@color/widget_muted"
-                    android:textSize="10sp" />
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:text="--"
+                    android:textColor="@color/muted_ink"
+                    android:textSize="11sp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -166,7 +167,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/widget_set_up"
-            android:textColor="@color/widget_muted"
+            android:textColor="@color/muted_ink"
             android:textSize="11sp"
             android:visibility="gone" />
     </LinearLayout>
@@ -175,13 +176,12 @@
         android:id="@+id/widget_codex_divider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginTop="10dp"
-        android:layout_marginBottom="10dp"
-        android:background="@color/widget_border_soft"
-        android:importantForAccessibility="no"
-        android:visibility="gone" />
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="8dp"
+        android:visibility="gone"
+        android:background="@color/surface_warm"
+        android:importantForAccessibility="no" />
 
-    <!-- Codex, hidden until signed in on the phone -->
     <LinearLayout
         android:id="@+id/widget_codex_section"
         android:layout_width="match_parent"
@@ -211,7 +211,7 @@
                 android:fontFamily="serif"
                 android:singleLine="true"
                 android:text="Codex"
-                android:textColor="@color/widget_fg"
+                android:textColor="@color/ink"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -226,7 +226,7 @@
             android:id="@+id/widget_codex_metrics"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="8dp"
             android:orientation="horizontal">
 
             <LinearLayout
@@ -241,18 +241,17 @@
                     android:layout_height="wrap_content"
                     android:singleLine="true"
                     android:text="@string/window_5h"
-                    android:textColor="@color/widget_muted"
+                    android:textColor="@color/muted_ink"
                     android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/widget_codex_five_percent"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
                     android:fontFamily="sans-serif-medium"
                     android:singleLine="true"
                     android:text="--"
-                    android:textColor="@color/widget_fg"
+                    android:textColor="@color/ink"
                     android:textSize="20sp" />
 
                 <ProgressBar
@@ -260,7 +259,7 @@
                     style="?android:attr/progressBarStyleHorizontal"
                     android:layout_width="match_parent"
                     android:layout_height="4dp"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="4dp"
                     android:max="100"
                     android:progress="0"
                     android:progressDrawable="@drawable/widget_meter_five" />
@@ -270,11 +269,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:lineSpacingExtra="1dp"
-                    android:maxLines="3"
-                    android:text="@string/widget_reset_placeholder"
-                    android:textColor="@color/widget_muted"
-                    android:textSize="10sp" />
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:text="--"
+                    android:textColor="@color/muted_ink"
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <ImageView
@@ -283,7 +282,7 @@
                 android:layout_gravity="center_vertical"
                 android:layout_marginStart="10dp"
                 android:layout_marginEnd="10dp"
-                android:background="@color/widget_border_soft"
+                android:background="@color/surface_warm"
                 android:importantForAccessibility="no" />
 
             <LinearLayout
@@ -298,18 +297,17 @@
                     android:layout_height="wrap_content"
                     android:singleLine="true"
                     android:text="@string/window_7d"
-                    android:textColor="@color/widget_muted"
+                    android:textColor="@color/muted_ink"
                     android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/widget_codex_seven_percent"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
                     android:fontFamily="sans-serif-medium"
                     android:singleLine="true"
                     android:text="--"
-                    android:textColor="@color/widget_fg"
+                    android:textColor="@color/ink"
                     android:textSize="20sp" />
 
                 <ProgressBar
@@ -317,7 +315,7 @@
                     style="?android:attr/progressBarStyleHorizontal"
                     android:layout_width="match_parent"
                     android:layout_height="4dp"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="4dp"
                     android:max="100"
                     android:progress="0"
                     android:progressDrawable="@drawable/widget_meter_week" />
@@ -327,11 +325,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:lineSpacingExtra="1dp"
-                    android:maxLines="3"
-                    android:text="@string/widget_reset_placeholder"
-                    android:textColor="@color/widget_muted"
-                    android:textSize="10sp" />
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:text="--"
+                    android:textColor="@color/muted_ink"
+                    android:textSize="11sp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -341,7 +339,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/widget_waiting_data"
-            android:textColor="@color/widget_muted"
+            android:textColor="@color/muted_ink"
             android:textSize="11sp"
             android:visibility="gone" />
     </LinearLayout>
