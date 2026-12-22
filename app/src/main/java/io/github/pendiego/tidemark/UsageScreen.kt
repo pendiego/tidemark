@@ -208,7 +208,6 @@ private fun OverviewList(
     }
 }
 
-/** Offers the service that has no account yet. */
 @Composable
 private fun ConnectCard(provider: Provider, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
@@ -255,7 +254,6 @@ private fun AccountBlock(
     } else {
         Modifier
     }
-    // Half the margin outside the touch area and half inside: the text stays at 24 dp and the press has room.
     Column(
         modifier = Modifier
             .padding(horizontal = 12.dp)
@@ -293,7 +291,7 @@ private fun AccountBlock(
             else -> {
                 Windows(usage, now, tide)
                 usage.windows
-                    .filter { it.kind != criticalKind } // the hero already says when that one runs out
+                    .filter { it.kind != criticalKind }
                     .mapNotNull { window -> (window.pace(now) as? Pace.RunsOut)?.let { window to it.at } }
                     .minByOrNull { it.second }
                     ?.let { (window, at) ->
@@ -380,7 +378,6 @@ internal fun windowColor(window: WindowUsage): Color = when {
     else -> Ink2
 }
 
-/** One window as a tank the size of its block: water behind the number and a mark where time is. */
 @Composable
 private fun Tank(window: WindowUsage, elapsed: Float?, tide: TideMotion) {
     val level by animateFloatAsState(window.percent / 100f, tween(900, easing = TideEasing), label = "level")
@@ -388,7 +385,7 @@ private fun Tank(window: WindowUsage, elapsed: Float?, tide: TideMotion) {
     val wet = if (water == Accent) OnAccent else SurfaceCream
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(SurfaceWarm)) {
         TankFace(window, elapsed, Ink)
-        // The same face again, in a color that reads on water, kept to where the water is.
+        // The water covers the first face, so it is drawn again over it in a color that reads on water.
         TankFace(
             window,
             elapsed,
@@ -424,7 +421,6 @@ private fun TankFace(window: WindowUsage, elapsed: Float?, color: Color, modifie
     }
 }
 
-/** The account's recorded readings, or null while they are being read. */
 @Composable
 private fun rememberSamples(usage: AccountUsage?, isRefreshing: Boolean): List<UsageSample>? {
     val context = LocalContext.current
@@ -578,7 +574,6 @@ private fun TideChart(
     ChartTimes(window, elapsed, now)
 }
 
-/** "Now" under the dot, then when the window began and when it renews. */
 @Composable
 internal fun ChartTimes(window: WindowUsage, elapsed: Float, now: Long, side: Dp = 0.dp, after: Dp = 0.dp) {
     val context = LocalContext.current

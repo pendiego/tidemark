@@ -74,7 +74,6 @@ internal fun WindowUsage.pace(now: Long): Pace {
 
 internal enum class UsageLevel { Ok, High, RunsOut, Exhausted }
 
-/** The window that stops the user first, or the fullest one when none will. */
 internal data class CriticalWindow(val account: Account, val window: WindowUsage, val level: UsageLevel)
 
 private fun WindowUsage.level(now: Long): UsageLevel = when {
@@ -92,8 +91,8 @@ internal fun criticalWindow(usages: List<AccountUsage>, now: Long): CriticalWind
     .maxWithOrNull(compareBy<CriticalWindow> { it.level }.thenBy { it.rank(now) })
 
 private fun CriticalWindow.rank(now: Long): Long = when (level) {
-    UsageLevel.Exhausted -> window.resetAt // the one that takes longest to come back
-    UsageLevel.RunsOut -> -(window.pace(now) as Pace.RunsOut).at // the one that ends first
+    UsageLevel.Exhausted -> window.resetAt
+    UsageLevel.RunsOut -> -(window.pace(now) as Pace.RunsOut).at
     else -> window.percent.toLong()
 }
 

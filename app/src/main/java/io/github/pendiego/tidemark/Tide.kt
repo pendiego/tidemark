@@ -71,7 +71,6 @@ internal fun DrawScope.roundedPath(radius: Float) = Path().apply {
     addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radius)))
 }
 
-/** The water of a tank filled to [level] (0..1), or null when it is empty. */
 internal fun DrawScope.waterPath(level: Float, tide: TideMotion, least: Dp, rest: Dp, swell: Dp, wavelength: Dp): Path? {
     val shown = level * tide.rise.value
     if (shown <= 0f) return null

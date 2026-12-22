@@ -29,7 +29,6 @@ import io.github.pendiego.tidemark.data.AccountUsage
 import io.github.pendiego.tidemark.data.UsageSample
 import io.github.pendiego.tidemark.data.windowCurve
 
-/** The window that stops the user first, as time: when it ends, when it renews, and the water edge to edge. */
 @Composable
 internal fun TideHero(
     critical: CriticalWindow?,
@@ -91,7 +90,6 @@ internal fun TideHero(
 
         val elapsed = window?.elapsed(now)
         if (window != null && pace != null && elapsed != null) {
-            // The 600 dp column stops short of the edges on wide screens, so the water gets rounded sides there.
             val wide = LocalConfiguration.current.screenWidthDp > 600
             Column(
                 Modifier
@@ -115,7 +113,6 @@ internal fun TideHero(
     }
 }
 
-/** Room past the renewal line, so the reader sees the window end. */
 private val AfterReset = 42.dp
 
 @Composable
@@ -128,7 +125,6 @@ private fun HeroChart(
     tide: TideMotion,
     modifier: Modifier,
 ) {
-    // Nothing recorded is drawn until the history is read, or the first frames would show a false straight line.
     val curve = samples?.let { windowCurve(window, it, now) }
     val blockedFrom = when (pace) {
         is Pace.RunsOut -> (pace.at - (window.resetAt - window.kind.seconds)).toFloat() / window.kind.seconds
