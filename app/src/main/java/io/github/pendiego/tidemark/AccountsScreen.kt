@@ -60,9 +60,13 @@ internal fun AccountsScreen(
             Provider.entries.forEach { provider ->
                 val own = accounts.filter { it.account.provider == provider }
                 own.forEach { usage ->
+                    val featured = usage.slotted && usage.active
+                    val showFeatured = featured && accounts.any {
+                        it.account.id != usage.account.id && !(it.slotted && it.active)
+                    }
                     AccountCard(
                         usage = usage,
-                        featured = own.size > 1 && usage.active,
+                        featured = showFeatured,
                         onOptions = { optionsId = usage.account.id },
                         onReconnect = { onReconnect(usage.account) },
                     )
@@ -81,7 +85,7 @@ internal fun AccountsScreen(
         }
         AppSheet(onDismiss = { optionsId = null }) {
             SheetTitle(account.name)
-            if (!usage.active && accounts.count { it.account.provider == account.provider } > 1) {
+            if (!(usage.slotted && usage.active)) {
                 SheetOption(stringResource(R.string.accounts_feature)) { choose(onSetActive) }
             }
             SheetOption(stringResource(R.string.accounts_rename)) { choose(onRename) }

@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Tidemark</string>
-    <string name="widget_description">Uso de Claude e Codex</string>
+    <string name="widget_description">Seus limites de uso</string>
 
     <string name="nav_usage">Uso</string>
     <string name="nav_accounts">Contas</string>
@@ -44,7 +44,7 @@
     <string name="settings_language_helper">Vale para o celular e o relógio.</string>
     <string name="settings_watch_section">No relógio</string>
     <string name="settings_tile_title">Janela de 7 dias no Tile</string>
-    <string name="settings_tile_helper_two">Com as duas contas, o anel interno mostra o Codex.</string>
+    <string name="settings_tile_helper_two">Com duas contas, o anel interno mostra a segunda.</string>
     <string name="settings_tile_helper_one">Inclua os 7 dias quando houver uma só conta conectada.</string>
     <string name="settings_alerts_section">Alertas</string>
     <string name="settings_high_alerts_title">Alertas de uso elevado</string>

@@ -441,9 +441,9 @@ private fun TidemarkApp(
         codexStatus = context.getString(R.string.codex_login_waiting)
     }
 
-    fun setActive(account: Account) {
+    fun feature(account: Account) {
         scope.launch {
-            withContext(Dispatchers.IO) { refreshManager.setActive(account) }
+            withContext(Dispatchers.IO) { refreshManager.feature(account) }
             reloadAccounts()
         }
     }
@@ -553,7 +553,7 @@ private fun TidemarkApp(
                                 accounts = accounts,
                                 onAdd = { openSignIn(it, null) },
                                 onReconnect = reconnect,
-                                onSetActive = ::setActive,
+                                onSetActive = ::feature,
                                 onRename = {
                                     renaming = it
                                     renameText = it.name
@@ -573,7 +573,7 @@ private fun TidemarkApp(
                                 updateStatus = updateStatus,
                                 onCheckUpdate = ::checkUpdate,
                                 onInstallUpdate = ::installUpdate,
-                                twoAccounts = Provider.entries.all { p -> accounts.any { it.account.provider == p } },
+                                twoAccounts = accounts.count { it.slotted } > 1,
                                 tileShowsSevenDay = tileShowsSevenDay,
                                 highUsageAlertsEnabled = highUsageAlertsEnabled,
                                 paceAlertsEnabled = paceAlertsEnabled,

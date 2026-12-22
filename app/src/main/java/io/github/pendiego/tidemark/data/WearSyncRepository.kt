@@ -25,7 +25,7 @@ class WearSyncRepository(context: Context) {
         // Everything the watch renders except updated_at, so freshness alone only rides the heartbeat.
         val signature = usages.joinToString(";") { u ->
             listOf(
-                u.account.id, u.account.provider.id, u.account.label, u.active, u.signedIn, u.hasUsage,
+                u.account.id, u.account.provider.id, u.account.label, u.active, u.slotted, u.signedIn, u.hasUsage,
                 u.windows.joinToString(",") { "${it.kind.key}:${it.percent}:${it.resetAt}" },
             ).joinToString("|")
         } + "#${settings.tileShowsSevenDay}|${settings.highUsageAlertsEnabled}"
@@ -38,6 +38,7 @@ class WearSyncRepository(context: Context) {
                     .put("provider", u.account.provider.id)
                     .put("label", u.account.label)
                     .put("active", u.active)
+                    .put("slotted", u.slotted)
                     .put("signed_in", u.signedIn)
                     .put("has_usage", u.hasUsage)
                     .put("five_hour_percent", percent(WindowKind.FiveHour))

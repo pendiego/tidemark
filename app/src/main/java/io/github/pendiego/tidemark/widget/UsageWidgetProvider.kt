@@ -19,9 +19,9 @@ import io.github.pendiego.tidemark.WindowUsage
 import io.github.pendiego.tidemark.clockLabel
 import io.github.pendiego.tidemark.data.AccountUsage
 import io.github.pendiego.tidemark.data.HIGH_USAGE_PERCENT
-import io.github.pendiego.tidemark.data.Provider
 import io.github.pendiego.tidemark.data.UsageRefreshScheduler
 import io.github.pendiego.tidemark.data.accountUsages
+import io.github.pendiego.tidemark.icon
 import io.github.pendiego.tidemark.isToday
 import io.github.pendiego.tidemark.pace
 import java.time.Instant
@@ -29,54 +29,60 @@ import java.time.Instant
 private class WindowViews(val label: Int, val percent: Int, val progress: Int, val reset: Int)
 
 private class WidgetBlock(
-    val provider: Provider,
     val section: Int,
     val title: Int,
+    val icon: Int,
     val metrics: Int,
     val note: Int,
+    val otherColumn: Int,
+    val otherSeparator: Int,
     val windowViews: List<WindowViews>,
 )
 
-private val claudeBlock = WidgetBlock(
-    provider = Provider.Claude,
-    section = R.id.widget_claude_section,
-    title = R.id.widget_claude_title,
-    metrics = R.id.widget_claude_metrics,
-    note = R.id.widget_claude_note,
+private val firstBlock = WidgetBlock(
+    section = R.id.widget_first_section,
+    title = R.id.widget_first_title,
+    icon = R.id.widget_first_icon,
+    metrics = R.id.widget_first_metrics,
+    note = R.id.widget_first_note,
+    otherColumn = R.id.widget_first_other_column,
+    otherSeparator = R.id.widget_first_other_separator,
     windowViews = listOf(
         WindowViews(
-            label = R.id.widget_claude_five_label,
-            percent = R.id.widget_claude_five_percent,
-            progress = R.id.widget_claude_five_progress,
-            reset = R.id.widget_claude_five_reset,
+            label = R.id.widget_first_main_label,
+            percent = R.id.widget_first_main_percent,
+            progress = R.id.widget_first_main_progress,
+            reset = R.id.widget_first_main_reset,
         ),
         WindowViews(
-            label = R.id.widget_claude_seven_label,
-            percent = R.id.widget_claude_seven_percent,
-            progress = R.id.widget_claude_seven_progress,
-            reset = R.id.widget_claude_seven_reset,
+            label = R.id.widget_first_other_label,
+            percent = R.id.widget_first_other_percent,
+            progress = R.id.widget_first_other_progress,
+            reset = R.id.widget_first_other_reset,
         ),
     ),
 )
 
-private val codexBlock = WidgetBlock(
-    provider = Provider.Codex,
-    section = R.id.widget_codex_section,
-    title = R.id.widget_codex_title,
-    metrics = R.id.widget_codex_metrics,
-    note = R.id.widget_codex_note,
+private val secondBlock = WidgetBlock(
+    section = R.id.widget_second_section,
+    title = R.id.widget_second_title,
+    icon = R.id.widget_second_icon,
+    metrics = R.id.widget_second_metrics,
+    note = R.id.widget_second_note,
+    otherColumn = R.id.widget_second_other_column,
+    otherSeparator = R.id.widget_second_other_separator,
     windowViews = listOf(
         WindowViews(
-            label = R.id.widget_codex_five_label,
-            percent = R.id.widget_codex_five_percent,
-            progress = R.id.widget_codex_five_progress,
-            reset = R.id.widget_codex_five_reset,
+            label = R.id.widget_second_main_label,
+            percent = R.id.widget_second_main_percent,
+            progress = R.id.widget_second_main_progress,
+            reset = R.id.widget_second_main_reset,
         ),
         WindowViews(
-            label = R.id.widget_codex_seven_label,
-            percent = R.id.widget_codex_seven_percent,
-            progress = R.id.widget_codex_seven_progress,
-            reset = R.id.widget_codex_seven_reset,
+            label = R.id.widget_second_other_label,
+            percent = R.id.widget_second_other_percent,
+            progress = R.id.widget_second_other_progress,
+            reset = R.id.widget_second_other_reset,
         ),
     ),
 )
@@ -113,14 +119,13 @@ class UsageWidgetProvider : AppWidgetProvider() {
         }
 
         private fun buildViews(context: Context, size: WidgetSize, usages: List<AccountUsage>, now: Long): RemoteViews {
-            val claude = usages.firstOrNull { it.active && it.account.provider == Provider.Claude }
-            val codex = usages.firstOrNull { it.active && it.account.provider == Provider.Codex }
-            val codexShown = codex?.signedIn == true
-            val claudeShown = !codexShown || claude?.signedIn == true
+            val slots = usages.filter { it.slotted }
+            val shown = slots.filter { it.signedIn }.ifEmpty { slots.take(1) }
+            val second = shown.getOrNull(1)
             return RemoteViews(context.packageName, size.layout).apply {
-                bindBlock(context, size, claudeBlock, claude, claudeShown, now)
-                bindBlock(context, size, codexBlock, codex, codexShown, now)
-                setViewVisibility(R.id.widget_codex_divider, visibleIf(claudeShown && codexShown))
+                bindBlock(context, size, firstBlock, shown.getOrNull(0), shown = true, now)
+                bindBlock(context, size, secondBlock, second, shown = second != null, now)
+                setViewVisibility(R.id.widget_second_divider, visibleIf(second != null))
                 setOnClickPendingIntent(android.R.id.background, launchIntent(context))
             }
         }
@@ -139,7 +144,7 @@ class UsageWidgetProvider : AppWidgetProvider() {
 
 private fun visibleIf(visible: Boolean): Int = if (visible) View.VISIBLE else View.GONE
 
-/** Fills one provider block, or replaces its meters with a single note when it has no data. */
+/** Fills one feature block, or replaces its meters with a single note when it has no data. */
 private fun RemoteViews.bindBlock(
     context: Context,
     size: WidgetSize,
@@ -149,8 +154,12 @@ private fun RemoteViews.bindBlock(
     now: Long,
 ) {
     setViewVisibility(block.section, visibleIf(shown))
-    setTextViewText(block.title, usage?.account?.label ?: block.provider.title)
-    val data = usage?.takeIf { it.hasUsage }
+    val title = usage?.account?.label ?: context.getString(R.string.app_name)
+    setImageViewResource(block.icon, usage?.account?.provider?.icon ?: R.drawable.ic_mark)
+    setContentDescription(block.icon, title)
+    setTextViewText(block.title, title)
+    val windows = usage?.takeIf { it.hasUsage }?.windows.orEmpty()
+    val data = windows.firstOrNull()
     setViewVisibility(block.metrics, visibleIf(data != null))
     setViewVisibility(block.note, visibleIf(data == null))
     if (data == null) {
@@ -158,14 +167,20 @@ private fun RemoteViews.bindBlock(
         setTextViewText(block.note, context.getString(note))
         return
     }
-    data.windows.zip(block.windowViews).forEach { (window, ids) -> bindWindow(context, size, ids, window, now) }
+    bindWindow(context, size, block.windowViews.first(), data, now)
+    val other = windows.drop(1).maxByOrNull { it.percent }
+    setViewVisibility(block.otherColumn, visibleIf(other != null))
+    setViewVisibility(block.otherSeparator, visibleIf(other != null))
+    if (other != null) bindWindow(context, size, block.windowViews[1], other, now)
 }
 
 private fun RemoteViews.bindWindow(context: Context, size: WidgetSize, ids: WindowViews, window: WindowUsage, now: Long) {
     val pace = window.pace(now)
-    setTextViewText(ids.label, context.getString(window.kind.label))
+    val label = context.getString(window.kind.label)
+    setTextViewText(ids.label, label)
     setTextViewText(ids.percent, "${window.percent}%")
     setProgressBar(ids.progress, 100, window.percent.coerceIn(0, 100), false)
+    setContentDescription(ids.progress, label)
     setTextViewText(ids.reset, resetText(context, size, window, pace, now))
     setTextColorRes(context, ids.percent, if (window.percent >= HIGH_USAGE_PERCENT) R.color.danger_ink else R.color.ink)
     setTextColorRes(context, ids.reset, if (pace is Pace.RunsOut) R.color.danger_ink else R.color.muted_ink)

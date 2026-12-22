@@ -41,6 +41,12 @@ class UsageRefreshManager(
         publish()
     }
 
+    /** Makes [account] active for its provider and one of the two feature slots. */
+    fun feature(account: Account) {
+        registry.feature(account)
+        publish()
+    }
+
     fun rename(account: Account, name: String) {
         registry.rename(account.id, name)
         publish()

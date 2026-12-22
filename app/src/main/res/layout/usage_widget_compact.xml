@@ -9,11 +9,12 @@
     android:padding="8dp">
 
     <FrameLayout
-        android:id="@+id/widget_claude_section"
+        android:id="@+id/widget_first_section"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
         <ImageView
+            android:id="@+id/widget_first_icon"
             android:layout_width="16dp"
             android:layout_height="16dp"
             android:layout_marginTop="4dp"
@@ -21,7 +22,7 @@
             android:src="@drawable/ic_brand_claude" />
 
         <LinearLayout
-            android:id="@+id/widget_claude_metrics"
+            android:id="@+id/widget_first_metrics"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
@@ -34,7 +35,7 @@
                 android:orientation="horizontal">
 
                 <TextView
-                    android:id="@+id/widget_claude_five_percent"
+                    android:id="@+id/widget_first_main_percent"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium"
@@ -44,7 +45,7 @@
                     android:textSize="18sp" />
 
                 <TextView
-                    android:id="@+id/widget_claude_five_reset"
+                    android:id="@+id/widget_first_main_reset"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
@@ -58,7 +59,7 @@
             </LinearLayout>
 
             <ProgressBar
-                android:id="@+id/widget_claude_five_progress"
+                android:id="@+id/widget_first_main_progress"
                 style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
                 android:layout_height="4dp"
@@ -70,7 +71,7 @@
         </LinearLayout>
 
         <TextView
-            android:id="@+id/widget_claude_note"
+            android:id="@+id/widget_first_note"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="20dp"
@@ -82,7 +83,7 @@
     </FrameLayout>
 
     <ImageView
-        android:id="@+id/widget_codex_divider"
+        android:id="@+id/widget_second_divider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="4dp"
@@ -91,11 +92,12 @@
         android:importantForAccessibility="no" />
 
     <FrameLayout
-        android:id="@+id/widget_codex_section"
+        android:id="@+id/widget_second_section"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
         <ImageView
+            android:id="@+id/widget_second_icon"
             android:layout_width="16dp"
             android:layout_height="16dp"
             android:layout_marginTop="4dp"
@@ -103,7 +105,7 @@
             android:src="@drawable/ic_brand_codex" />
 
         <LinearLayout
-            android:id="@+id/widget_codex_metrics"
+            android:id="@+id/widget_second_metrics"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
@@ -116,7 +118,7 @@
                 android:orientation="horizontal">
 
                 <TextView
-                    android:id="@+id/widget_codex_five_percent"
+                    android:id="@+id/widget_second_main_percent"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium"
@@ -126,7 +128,7 @@
                     android:textSize="18sp" />
 
                 <TextView
-                    android:id="@+id/widget_codex_five_reset"
+                    android:id="@+id/widget_second_main_reset"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
@@ -140,7 +142,7 @@
             </LinearLayout>
 
             <ProgressBar
-                android:id="@+id/widget_codex_five_progress"
+                android:id="@+id/widget_second_main_progress"
                 style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
                 android:layout_height="4dp"
@@ -152,7 +154,7 @@
         </LinearLayout>
 
         <TextView
-            android:id="@+id/widget_codex_note"
+            android:id="@+id/widget_second_note"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="20dp"

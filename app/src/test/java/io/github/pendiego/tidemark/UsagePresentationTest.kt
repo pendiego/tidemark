@@ -63,7 +63,7 @@ class UsagePresentationTest {
     }
 
     private fun usage(id: String, percent: Int, resetAt: Long = reset, hasUsage: Boolean = true) = AccountUsage(
-        account = Account(id, Provider.Claude, id), active = false, signedIn = true, hasUsage = hasUsage,
+        account = Account(id, Provider.Claude, id), slotted = false, active = false, signedIn = true, hasUsage = hasUsage,
         windows = listOf(five(percent, resetAt), WindowUsage(WindowKind.SevenDay, 0, 0L)),
         planType = "", error = "", refreshedAt = 0L,
     )

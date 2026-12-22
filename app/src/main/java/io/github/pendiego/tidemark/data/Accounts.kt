@@ -25,6 +25,8 @@ internal fun defaultAccountName(provider: Provider, taken: Collection<String>): 
 /** One account with the last usage the phone saw for it, whichever provider it belongs to. */
 internal data class AccountUsage(
     val account: Account,
+    /** Feature slot for the widget and Tile. */
+    val slotted: Boolean,
     /** Featured on the widget, Tile and complications for its provider. */
     val active: Boolean,
     val signedIn: Boolean,
@@ -64,6 +66,21 @@ class AccountRegistry(context: Context) {
 
     fun setActive(account: Account) = synchronized(LOCK) {
         prefs.edit().putString(activeKey(account.provider), account.id).apply()
+    }
+
+    /** Makes [account] active for its provider and one of the up to two accounts on the widget and Tile. */
+    fun feature(account: Account) = synchronized(LOCK) {
+        val existing = readList().map { it.id }.toSet()
+        val picked = slotPicks().filter { it in existing }
+        val slots = ((picked - account.id) + account.id).takeLast(2)
+        prefs.edit()
+            .putString(activeKey(account.provider), account.id)
+            .putString(KEY_SLOTS, slots.joinToString(","))
+            .apply()
+    }
+
+    internal fun slotPicks(): List<String> = synchronized(LOCK) {
+        prefs.getString(KEY_SLOTS, "").orEmpty().split(",").filter { it.isNotBlank() }
     }
 
     fun rename(id: String, name: String) = synchronized(LOCK) {
@@ -140,24 +157,34 @@ class AccountRegistry(context: Context) {
         const val KEY_LIST = "list"
         const val KEY_NEXT_ID = "next_id"
         const val KEY_MIGRATED = "migrated"
+        const val KEY_SLOTS = "slots"
         const val LEGACY_CLAUDE_VAULT = "token_vault"
         const val LEGACY_CODEX_VAULT = "codex_vault"
     }
 }
+
+/** The up to two accounts on the widget and the Tile: the user's picks, then each provider's active one, then the rest. */
+internal fun slotAccounts(accounts: List<Account>, picked: List<String>, active: Set<String>): List<Account> =
+    accounts.sortedBy { if (it.id in picked) 0 else if (it.id in active) 1 else 2 }
+        .take(2)
+        .sortedBy(accounts::indexOf)
 
 /** Every account with its stored usage; reads the keystore, so call off the main thread. */
 internal fun accountUsages(context: Context): List<AccountUsage> {
     val registry = AccountRegistry(context)
     val accounts = registry.all()
     val activeIds = Provider.entries.mapNotNull { registry.active(it)?.id }.toSet()
+    val slottedIds = slotAccounts(accounts, registry.slotPicks(), activeIds).map { it.id }.toSet()
     return accounts.map { account ->
         val active = account.id in activeIds
+        val slotted = account.id in slottedIds
         when (account.provider) {
             Provider.Claude -> {
                 val repository = UsageRepository(context, account.id)
                 val snapshot = repository.currentSnapshot()
                 AccountUsage(
                     account = account,
+                    slotted = slotted,
                     active = active,
                     signedIn = ClaudeAccount(context, account.id).isSignedIn(),
                     hasUsage = snapshot.hasUsage,
@@ -172,6 +199,7 @@ internal fun accountUsages(context: Context): List<AccountUsage> {
                 val usage = repository.read()
                 AccountUsage(
                     account = account,
+                    slotted = slotted,
                     active = active,
                     signedIn = usage.signedIn,
                     hasUsage = usage.signedIn && usage.hasUsage,
