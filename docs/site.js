@@ -181,13 +181,18 @@ function headsUp(root) {
 const demos = {
   hours(root) {
     const from = calm ? REST : 30;
-    root.insertAdjacentHTML('afterbegin', `<div class="hours"><label for="hour">${S.site_hours}</label><output for="hour"></output><input type="range" id="hour" min="30" max="306" value="${from}"></div>`);
+    const ticks = [60, 120, 180, 240, 300].map(m => `<span style="--at:${(m - 30) / 276}">${time.format((START + m * 60) * 1000)}</span>`).join('');
+    root.insertAdjacentHTML('afterbegin', '<svg class="tide" aria-hidden="true"><path/></svg>');
+    root.insertAdjacentHTML('beforeend', `<div class="hours"><label for="hour">${S.site_hours}</label><output for="hour"></output><input type="range" id="hour" min="30" max="306" value="${from}"><div class="ticks" aria-hidden="true">${ticks}</div></div>`);
+    const tide = root.querySelector('.tide'), size = { width: 0, height: 0 };
     const input = root.querySelector('input'), output = root.querySelector('output'), watch = root.querySelector('.watch');
     const phone = root.querySelector('.screen'), paintPhone = usageScreen(phone), notify = headsUp(phone);
     let state = world(from), percents = '', mood = '';
     watch.innerHTML = wearPage(state.accounts[0], 0);
-    const v = { rise: 0, swell: calm ? 0 : 1, phase: 0, minute: from, ...levels(state.accounts) };
+    const v = { rise: 0, swell: calm ? 0 : 1, phase: 0, minute: from, resize: 0, ...levels(state.accounts) };
     const to = motion(v, () => {
+      tide.firstElementChild.setAttribute('d', waterPath(size.width, size.height, v[0], v, { rest: 4, swell: 10, length: 240 }));
+      document.body.classList.toggle('flooded', size.height * (1 - v[0] * v.rise) < 36);
       if (input.valueAsNumber !== Math.round(v.minute)) input.value = v.minute;
       state = world(v.minute);
       const windows = state.accounts.flatMap(a => a.windows), next = windows.map(w => w.percent).join();
@@ -199,6 +204,7 @@ const demos = {
       const { percent } = windows[0], claude = state.accounts[0].name;
       const now = percent >= HIGH ? 'high' : percent ? 'ok' : 'renewed';
       if (now !== mood) {
+        document.body.classList.toggle('high', now === 'high');
         if (now === 'high' && mood === 'ok') notify(S.notification_high_usage_title, `${claude} · 5h ${percent}%`);
         else if (now === 'renewed') notify(fmt('notification_renewed_title_5h', claude), fmt('notification_renewed_text', 100));
         else notify();
@@ -206,10 +212,11 @@ const demos = {
       }
       const spoken = paintPhone(state, v), hour = time.format(state.now * 1000);
       paintWear(watch.firstElementChild, state.accounts[0], state.now, v, 0);
-      put(output, hour);
+      put(output, fmt('site_reading', `${percent}%`, hour));
       input.setAttribute('aria-valuetext', `${hour}. ${spoken}`);
       input.style.setProperty('--p', `${(v.minute - 30) / 2.76}%`);
     }, calm);
+    new ResizeObserver(([{ contentRect }]) => { Object.assign(size, { width: contentRect.width, height: contentRect.height }); to('resize', 0, 0); }).observe(tide);
     to('rise', 1, 900);
     to('minute', REST, 2400, { ease: outCubic, delay: 700 });
     input.addEventListener('input', () => to('minute', input.valueAsNumber, 0));
