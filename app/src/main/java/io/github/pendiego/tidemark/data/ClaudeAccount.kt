@@ -6,7 +6,7 @@ internal fun claudeVault(context: Context, accountId: String) = TokenVault(conte
 
 /** Claude sign-in of one account: the long-lived token pasted from `claude setup-token`. */
 class ClaudeAccount(context: Context, accountId: String, private val vault: TokenVault = claudeVault(context, accountId)) {
-    fun isSignedIn(): Boolean = !vault.readToken().isNullOrBlank()
+    fun isSignedIn(): Boolean = vault.hasReadableToken()
 
     fun signOut() = vault.saveToken("")
 

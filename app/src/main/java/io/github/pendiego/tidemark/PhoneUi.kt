@@ -1,5 +1,6 @@
 package io.github.pendiego.tidemark
 
+import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +29,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
+import androidx.compose.material3.ColorScheme
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.colorResource
@@ -106,24 +109,30 @@ internal val StatusInk: Color @Composable @ReadOnlyComposable get() = colorResou
 internal val OnAccent: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.on_accent)
 
 @Composable
-internal fun phoneColorScheme() =
-    (if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()).copy(
-        primary = Accent,
-        onPrimary = SurfaceCream,
-        secondary = Ink2,
-        onSecondary = SurfaceCream,
-        tertiary = StatusInk,
-        error = DangerInk,
-        onError = SurfaceCream,
-        background = Bg,
-        onBackground = Ink,
-        surface = SurfaceCream,
-        onSurface = Ink,
-        surfaceVariant = SurfaceWarm,
-        onSurfaceVariant = MutedInk,
-        outline = ControlBorder,
-        outlineVariant = PaperLine,
-    )
+internal fun phoneColorScheme(): ColorScheme {
+    val dark = isSystemInDarkTheme()
+    val context = LocalContext.current
+    return remember(dark, context) {
+        fun color(@ColorRes id: Int) = Color(context.getColor(id))
+        (if (dark) darkColorScheme() else lightColorScheme()).copy(
+            primary = color(R.color.accent),
+            onPrimary = color(R.color.surface_cream),
+            secondary = color(R.color.ink2),
+            onSecondary = color(R.color.surface_cream),
+            tertiary = color(R.color.status_ink),
+            error = color(R.color.danger_ink),
+            onError = color(R.color.surface_cream),
+            background = color(R.color.bg),
+            onBackground = color(R.color.ink),
+            surface = color(R.color.surface_cream),
+            onSurface = color(R.color.ink),
+            surfaceVariant = color(R.color.surface_warm),
+            onSurfaceVariant = color(R.color.muted_ink),
+            outline = color(R.color.control_border),
+            outlineVariant = color(R.color.paper_line),
+        )
+    }
+}
 
 private fun sans(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, features: String? = null) =
     TextStyle(fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, fontFeatureSettings = features)

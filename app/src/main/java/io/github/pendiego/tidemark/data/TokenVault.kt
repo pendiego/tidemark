@@ -9,10 +9,20 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import java.util.concurrent.ConcurrentHashMap
 
-class TokenVault(context: Context, prefsName: String) {
+class TokenVault(context: Context, private val prefsName: String) {
     private val appContext = context.applicationContext
     private val prefs = appContext.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+
+    /** Decrypts once per stored token: the answer cannot change while the ciphertext is the same. */
+    fun hasReadableToken(): Boolean {
+        val encrypted = prefs.getString(KEY_TOKEN, null) ?: return false
+        if (readable[prefsName] == encrypted) return true
+        if (readToken().isNullOrBlank()) return false
+        readable[prefsName] = encrypted
+        return true
+    }
 
     fun saveToken(token: String) {
         if (token.isBlank()) {
@@ -65,6 +75,7 @@ class TokenVault(context: Context, prefsName: String) {
     }
 
     private companion object {
+        val readable = ConcurrentHashMap<String, String>()
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
         const val KEY_ALIAS = "tidemark_token"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
