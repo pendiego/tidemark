@@ -1,6 +1,13 @@
 package io.github.pendiego.tidemark
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.res.stringResource
+import io.github.pendiego.tidemark.data.Provider
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -109,8 +116,6 @@ internal val AppTypography = Typography(
     bodyMedium = sans(14, 20, features = "tnum"),
     labelLarge = sans(14, 20, FontWeight.Medium, "tnum"),
 )
-
-internal val NumberStyle = TextStyle(fontFeatureSettings = "tnum")
 
 private fun circlePath(cx: Float, cy: Float, r: Float): String {
     val k = r * 0.5523f
@@ -229,25 +234,6 @@ internal fun PaperCard(modifier: Modifier = Modifier, content: @Composable Colum
 @Composable
 internal fun HorizontalRule() {
     Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(SurfaceWarm))
-}
-
-@Composable
-internal fun UsageMeter(percent: Int, fill: Color, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(8.dp)
-            .clip(CircleShape)
-            .background(SurfaceWarm),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(percent.coerceIn(0, 100) / 100f)
-                .fillMaxHeight()
-                .clip(CircleShape)
-                .background(fill),
-        )
-    }
 }
 
 @Composable
@@ -414,5 +400,52 @@ internal fun <T> SegmentedSwitch(options: List<Pair<T, String>>, selected: T, on
                 Text(text = label, style = MaterialTheme.typography.titleMedium, color = if (isSelected) Ink else MutedInk)
             }
         }
+    }
+}
+
+internal val Provider.icon: Int
+    get() = when (this) {
+        Provider.Claude -> R.drawable.ic_brand_claude
+        Provider.Codex -> R.drawable.ic_brand_codex
+    }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun AppSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = SurfaceCream,
+        contentColor = Ink,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
+internal fun SheetTitle(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier.padding(bottom = 8.dp),
+        style = MaterialTheme.typography.titleLarge,
+        color = Ink,
+    )
+}
+
+/** Shown while no account is connected; both providers open their sign-in directly. */
+@Composable
+internal fun FirstUse(onConnect: (Provider) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        ViewHeading(stringResource(R.string.status_signed_out), stringResource(R.string.usage_connect_body))
+        PrimaryButton(stringResource(R.string.accounts_connect_claude), { onConnect(Provider.Claude) })
+        SecondaryButton(stringResource(R.string.accounts_connect_codex), { onConnect(Provider.Codex) })
     }
 }

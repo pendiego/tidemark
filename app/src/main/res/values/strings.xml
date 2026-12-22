@@ -6,52 +6,24 @@
     <string name="nav_accounts">Contas</string>
     <string name="nav_settings">Ajustes</string>
 
-    <string name="usage_title">Seu uso</string>
-    <string name="usage_window_current">Janela atual</string>
-    <string name="usage_window_weekly">Acumulado semanal</string>
-    <string name="usage_available">%1$d%% disponível</string>
-    <string name="usage_watch_title">Uso no relógio</string>
-    <string name="usage_watch_body">Ajuste o Tile e os alertas do Wear OS.</string>
-    <string name="usage_refreshing_data">Atualizando dados…</string>
-    <string name="usage_connect_title">Conecte o %1$s</string>
     <string name="usage_connect_body">Veja o consumo e o tempo até a próxima renovação em um só lugar.</string>
-    <string name="usage_connect_action">Conectar %1$s</string>
-    <string name="usage_empty_title">Seus limites aparecem aqui</string>
-    <string name="usage_empty_body">Sua conta está conectada. Atualize para consultar o consumo e as próximas renovações.</string>
     <string name="usage_refresh_action">Atualizar uso</string>
-    <string name="usage_refreshing">Atualizando…</string>
-    <string name="usage_refresh_content_description">Atualizar uso do %1$s</string>
-    <string name="usage_window_content_description">Uso de %1$s</string>
     <string name="usage_updated_now">Atualizado agora</string>
     <string name="usage_updated_minutes">Atualizado há %1$d min</string>
-    <string name="usage_active_account_note">A conta selecionada aparece no widget, no Tile e nas complicações.</string>
 
     <string name="status_signed_out">Seus limites, em um olhar</string>
-    <string name="status_no_usage">Consulte seus limites para começar.</string>
     <string name="status_limit_reached">Limite atingido</string>
-    <string name="status_near_limit">Perto do limite</string>
-    <string name="status_watch_consumption">Fique de olho no consumo</string>
     <string name="status_within_limits">Dentro dos limites</string>
-    <string name="status_usage_refreshed">Uso atualizado.</string>
-    <string name="status_updating_usage">Atualizando uso…</string>
     <string name="status_refresh_failed">Não foi possível atualizar o uso.</string>
-    <string name="status_tile_synced">Ajuste do Tile sincronizado.</string>
-    <string name="status_high_usage_on">Alertas de uso elevado ativados.</string>
-    <string name="status_high_usage_off">Alertas de uso elevado desativados.</string>
-    <string name="status_renewal_on">Avisos de renovação ativados.</string>
-    <string name="status_renewal_off">Avisos de renovação desativados.</string>
     <string name="status_connecting">Conectando…</string>
-    <string name="status_account_disconnected">Conta %1$s desconectada.</string>
 
     <string name="accounts_title">Suas contas</string>
-    <string name="accounts_subtitle">Cada serviço, no mesmo lugar.</string>
     <string name="accounts_claude_token_saved">Claude Code · token OAuth salvo neste telefone</string>
     <string name="accounts_claude_no_token">Claude Code · nenhum token salvo neste telefone</string>
     <string name="accounts_codex_plan">ChatGPT %1$s</string>
     <string name="accounts_codex_disconnected">ChatGPT · conecte sua conta para acompanhar o uso</string>
     <string name="accounts_connect_claude">Conectar Claude</string>
     <string name="accounts_connect_codex">Conectar Codex</string>
-    <string name="accounts_add">Adicionar conta %1$s</string>
     <string name="accounts_reconnect">Reconectar</string>
     <string name="accounts_rename">Renomear</string>
     <string name="accounts_rename_title">Nome da conta</string>
@@ -62,14 +34,12 @@
     <string name="accounts_privacy_body">O telefone guarda as credenciais e envia ao relógio apenas os dados de uso.</string>
     <string name="accounts_connected">Conectado</string>
     <string name="accounts_disconnected">Não conectado</string>
-    <string name="accounts_view_usage">Ver consumo</string>
     <string name="accounts_disconnect">Desconectar</string>
     <string name="accounts_keep_connected">Manter conectado</string>
     <string name="accounts_disconnect_claude_body">O token salvo neste telefone será apagado e o uso deixa de ser atualizado.</string>
     <string name="accounts_disconnect_codex_body">O uso do Codex deixa de aparecer no telefone e no relógio. Sua conta ChatGPT continua ativa em outros lugares.</string>
 
     <string name="settings_title">Ajustes</string>
-    <string name="settings_subtitle">Pequenos ajustes para o seu ritmo.</string>
     <string name="settings_language_section">Idioma</string>
     <string name="settings_language_helper">Vale para o celular e o relógio.</string>
     <string name="settings_watch_section">No relógio</string>
@@ -83,10 +53,6 @@
     <string name="settings_renewal_helper">Notifique quando uma janela de 5 horas ou 7 dias que você usou voltar a zero.</string>
     <string name="settings_exact_alarm_note">Sem a permissão de alarmes, o Android pode atrasar o aviso de renovação em até 1 hora.</string>
     <string name="settings_allow_exact_alarms">Permitir aviso na hora certa</string>
-    <string name="settings_alert_example_title">Exemplo de alerta</string>
-    <string name="settings_alert_example_headline">Hora de ficar de olho.</string>
-    <string name="settings_alert_example_body">Uma janela de uso atingiu 90% do limite.</string>
-    <string name="settings_applied_note">Os ajustes são aplicados automaticamente.</string>
     <string name="settings_unofficial_note">O Tidemark não é oficial. Não tem afiliação com a Anthropic, a OpenAI ou qualquer outra empresa de IA.\nBaseado no Claude Usage Companion, de gahingwoo (licença MIT).</string>
 
     <string name="language_system">Sistema</string>
@@ -108,7 +74,6 @@
     <string name="codex_login_code_expired">Código expirado. Tente de novo.</string>
     <string name="codex_login_failed">Não foi possível entrar no Codex.</string>
 
-    <string name="renewal_in">Renova em %1$s</string>
     <string name="renewal_awaiting">Aguardando renovação</string>
     <string name="renewal_unknown">Horário de renovação indisponível</string>
     <string name="window_5h">5 horas</string>
@@ -116,8 +81,6 @@
 
     <string name="widget_set_up">Configure no telefone</string>
     <string name="widget_waiting_data">Aguardando dados</string>
-    <string name="widget_renews_in">Renova em\n%1$s</string>
-    <string name="widget_reset_placeholder">Renova em\n--</string>
 
     <string name="notification_high_usage_channel">Alertas de uso</string>
     <string name="notification_renewal_channel">Renovação de limite</string>
