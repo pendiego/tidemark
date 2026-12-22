@@ -7,15 +7,19 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,6 +61,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -67,6 +73,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.pendiego.tidemark.data.Account
 import io.github.pendiego.tidemark.data.AccountUsage
 import io.github.pendiego.tidemark.data.DaySpend
@@ -203,13 +210,17 @@ private fun OverviewList(
 @Composable
 private fun AccountCard(usage: AccountUsage, now: Long, tide: TideMotion, bounds: Modifier, onOpen: () -> Unit, onReconnect: () -> Unit) {
     val opens = usage.signedIn && usage.hasUsage
+    val source = remember { MutableInteractionSource() }
     val modifier = if (opens) {
-        Modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onOpen)
+        Modifier
+            .pressScale(source)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(source, LocalIndication.current, role = Role.Button, onClick = onOpen)
     } else {
         Modifier
     }
     PaperCard(bounds.then(modifier)) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(modifier = Modifier.animateContentSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BrandIcon(usage.account.provider.icon)
                 Spacer(Modifier.width(8.dp))
@@ -315,7 +326,7 @@ private fun WindowColumn(window: WindowUsage, now: Long, tide: TideMotion, modif
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(label, style = MaterialTheme.typography.bodyMedium, color = MutedInk)
-                Text("${window.percent}%", style = MaterialTheme.typography.headlineSmall, color = Ink)
+                RollingPercent(window.percent, MaterialTheme.typography.headlineSmall)
                 Text(stringResource(R.string.usage_used), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
             }
         }
@@ -398,16 +409,12 @@ private fun Detail(usage: AccountUsage, isRefreshing: Boolean, now: Long, onBack
             onSelect = { kind = it },
         )
         Column {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "${window.percent}%",
-                    modifier = Modifier.alignByBaseline(),
-                    style = MaterialTheme.typography.displayMedium,
-                    color = Ink,
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                RollingPercent(window.percent, MaterialTheme.typography.displayMedium)
+                // Not alignByBaseline: the baseline would wobble while the number rolls.
                 Text(
                     stringResource(R.string.usage_used),
-                    modifier = Modifier.alignByBaseline(),
+                    modifier = Modifier.padding(bottom = with(LocalDensity.current) { 5.sp.toDp() }),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MutedInk,
                 )
@@ -466,6 +473,8 @@ private fun TideChart(
     val even = Ink2
     val dot = Ink
     val danger = DangerInk
+    val reveal = remember(window.kind) { Animatable(0f) }
+    LaunchedEffect(reveal) { reveal.animateTo(1f, tween(450, delayMillis = 100, easing = TideEasing)) }
     Canvas(
         Modifier
             .fillMaxWidth()
@@ -487,21 +496,28 @@ private fun TideChart(
                 lineTo(curve.first().first * size.width, size.height)
                 close()
             }
-            drawPath(area, water.copy(alpha = 0.55f))
-            drawPath(surface, water, style = Stroke(2.dp.toPx()))
-            drawLine(even, point(0f, 0f), point(1f, 1f), strokeWidth = 2.dp.toPx())
+            clipRect(right = size.width * reveal.value) {
+                drawPath(area, water.copy(alpha = 0.55f))
+                drawPath(surface, water, style = Stroke(2.dp.toPx()))
+                drawLine(even, point(0f, 0f), point(1f, 1f), strokeWidth = 2.dp.toPx())
+            }
         }
-        val here = point(elapsed, window.percent / 100f)
-        if (runsOut != null) {
-            drawLine(
-                danger,
-                here,
-                point(runsOut, 1f),
-                strokeWidth = 2.dp.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
-            )
+        // Room around the edges so the dot is not cut when it sits on one.
+        val spill = 4.dp.toPx()
+        val shownTo = reveal.value * (size.width + 2 * spill) - spill
+        clipRect(left = -spill, top = -spill, right = shownTo, bottom = size.height + spill) {
+            val here = point(elapsed, window.percent / 100f)
+            if (runsOut != null) {
+                drawLine(
+                    danger,
+                    here,
+                    point(runsOut, 1f),
+                    strokeWidth = 2.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
+                )
+            }
+            drawCircle(dot, radius = 4.dp.toPx(), center = here)
         }
-        drawCircle(dot, radius = 4.dp.toPx(), center = here)
     }
     Column {
         if (elapsed in 0.2f..0.8f) {

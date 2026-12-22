@@ -73,6 +73,23 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 
 internal val Bg: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.bg)
 internal val SurfaceCream: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.surface_cream)
@@ -265,6 +282,38 @@ internal fun HorizontalRule() {
     Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(SurfaceWarm))
 }
 
+/** Shrinks what is being pressed, so a touch answers before its action does. */
+@Composable
+internal fun Modifier.pressScale(source: InteractionSource): Modifier {
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = tween(if (pressed) 100 else 160, easing = TideEasing),
+        label = "press",
+    )
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+}
+
+/** A percentage whose digits roll up when it grows and down when it falls; still on first appearance. */
+@Composable
+internal fun RollingPercent(percent: Int, style: TextStyle) {
+    AnimatedContent(
+        targetState = percent,
+        transitionSpec = {
+            val direction = if (targetState > initialState) 1 else -1
+            (slideInVertically(tween(220, easing = TideEasing)) { direction * it / 2 } + fadeIn(tween(220))) togetherWith
+                (slideOutVertically(tween(90)) { -direction * it / 2 } + fadeOut(tween(90))) using
+                SizeTransform(clip = false)
+        },
+        label = "percent",
+    ) { shown ->
+        Text("$shown%", style = style, color = Ink)
+    }
+}
+
 @Composable
 internal fun PrimaryButton(
     text: String,
@@ -273,9 +322,11 @@ internal fun PrimaryButton(
     enabled: Boolean = true,
     icon: ImageVector? = null,
 ) {
+    val source = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+        modifier = modifier.pressScale(source).fillMaxWidth().heightIn(min = 48.dp),
+        interactionSource = source,
         enabled = enabled,
         shape = RoundedCornerShape(12.dp),
         contentPadding = PaddingValues(horizontal = 16.dp),
@@ -296,9 +347,11 @@ internal fun PrimaryButton(
 
 @Composable
 internal fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val source = remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+        modifier = modifier.pressScale(source).fillMaxWidth().heightIn(min = 48.dp),
+        interactionSource = source,
         shape = RoundedCornerShape(12.dp),
         border = BorderStroke(1.dp, ControlBorder),
         colors = ButtonDefaults.outlinedButtonColors(
@@ -312,9 +365,11 @@ internal fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifi
 
 @Composable
 internal fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val source = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+        modifier = modifier.pressScale(source).fillMaxWidth().heightIn(min = 48.dp),
+        interactionSource = source,
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = DangerInk,
@@ -345,20 +400,25 @@ internal fun TextAction(
 
 @Composable
 internal fun AppToggle(checked: Boolean) {
+    val shift by animateFloatAsState(if (checked) 1f else 0f, tideSpring(), label = "toggleKnob")
+    val track by animateColorAsState(if (checked) Ink2 else SurfaceWarm, tween(150), label = "toggleTrack")
+    val edge by animateColorAsState(if (checked) Ink2 else ControlBorder, tween(150), label = "toggleEdge")
+    val knob by animateColorAsState(if (checked) SurfaceCream else MutedInk, tween(150), label = "toggleDot")
     Box(
         modifier = Modifier
             .size(width = 44.dp, height = 28.dp)
             .clip(CircleShape)
-            .background(if (checked) Ink2 else SurfaceWarm)
-            .border(1.dp, if (checked) Ink2 else ControlBorder, CircleShape)
+            .background(track)
+            .border(1.dp, edge, CircleShape)
             .padding(3.dp),
-        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
+        contentAlignment = Alignment.CenterStart,
     ) {
         Box(
             modifier = Modifier
+                .offset { IntOffset((shift * 18.dp.toPx()).roundToInt(), 0) }
                 .size(20.dp)
                 .clip(CircleShape)
-                .background(if (checked) SurfaceCream else MutedInk),
+                .background(knob),
         )
     }
 }
@@ -405,24 +465,24 @@ internal fun <T> SegmentedSwitch(options: List<Pair<T, String>>, selected: T, on
             .clip(RoundedCornerShape(12.dp))
             .background(SurfaceWarm)
             .selectableGroup()
-            .padding(4.dp),
+            .padding(4.dp)
+            .slidingPill(options.indexOfFirst { it.first == selected }, options.size, gap = 8.dp, corner = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         options.forEach { (value, label) ->
             val isSelected = value == selected
+            val textColor by animateColorAsState(if (isSelected) Ink else MutedInk, tween(200), label = "segment")
             Row(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(if (isSelected) SurfaceCream else Color.Transparent)
-                    .border(1.dp, if (isSelected) MutedInk else Color.Transparent, RoundedCornerShape(8.dp))
                     .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(value) })
                     .padding(horizontal = 8.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(text = label, style = MaterialTheme.typography.titleMedium, color = if (isSelected) Ink else MutedInk)
+                Text(text = label, style = MaterialTheme.typography.titleMedium, color = textColor)
             }
         }
     }
