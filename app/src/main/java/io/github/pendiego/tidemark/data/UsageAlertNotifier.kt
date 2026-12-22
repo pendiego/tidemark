@@ -85,4 +85,7 @@ class UsageAlertNotifier(context: Context) {
     }
 }
 
-internal fun isHighUsage(fiveHourPercent: Int, sevenDayPercent: Int): Boolean = fiveHourPercent >= 90 || sevenDayPercent >= 90
+internal const val HIGH_USAGE_PERCENT = 90
+
+internal fun isHighUsage(fiveHourPercent: Int, sevenDayPercent: Int): Boolean =
+    fiveHourPercent >= HIGH_USAGE_PERCENT || sevenDayPercent >= HIGH_USAGE_PERCENT

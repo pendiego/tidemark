@@ -1436,28 +1436,6 @@ private fun appFieldColors() = OutlinedTextFieldDefaults.colors(
     cursorColor = Accent,
 )
 
-internal sealed interface Renewal {
-    data object Unknown : Renewal
-    data object Awaiting : Renewal
-    data class In(val remaining: String) : Renewal
-}
-
-internal fun renewal(resetAt: Long, now: Long = Instant.now().epochSecond): Renewal {
-    if (resetAt <= 0L) return Renewal.Unknown
-    val seconds = resetAt - now
-    if (seconds <= 0L) return Renewal.Awaiting
-    val minutes = (seconds + 59) / 60
-    val days = minutes / 1440
-    val hours = (minutes % 1440) / 60
-    val mins = minutes % 60
-    val remaining = when {
-        days > 0 -> "${days}d ${hours}h"
-        hours > 0 -> "${hours}h ${mins.toString().padStart(2, '0')}min"
-        else -> "${mins}min"
-    }
-    return Renewal.In(remaining)
-}
-
 @Composable
 private fun freshnessLabel(timestamp: Long): String {
     val minutes = ((System.currentTimeMillis() - timestamp) / 60_000L).coerceAtLeast(0L)

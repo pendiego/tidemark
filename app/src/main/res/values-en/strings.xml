@@ -26,7 +26,7 @@
     <string name="usage_updated_minutes">Updated %1$d min ago</string>
     <string name="usage_active_account_note">The selected account shows on the widget, Tile and complications.</string>
 
-    <string name="status_signed_out">Your limits at a glance.</string>
+    <string name="status_signed_out">Your limits at a glance</string>
     <string name="status_no_usage">Check your limits to get started.</string>
     <string name="status_limit_reached">Limit reached</string>
     <string name="status_near_limit">Near the limit</string>
@@ -68,7 +68,7 @@
     <string name="accounts_disconnect_claude_body">The token saved on this phone will be deleted and usage will stop updating.</string>
     <string name="accounts_disconnect_codex_body">Codex usage stops showing on the phone and the watch. Your ChatGPT account stays active elsewhere.</string>
 
-    <string name="settings_title">Your way</string>
+    <string name="settings_title">Settings</string>
     <string name="settings_subtitle">Small adjustments for your pace.</string>
     <string name="settings_language_section">Language</string>
     <string name="settings_language_helper">Applies to the phone and the watch.</string>
@@ -76,7 +76,7 @@
     <string name="settings_tile_title">7-day window on the Tile</string>
     <string name="settings_tile_helper_two">With both accounts, the inner ring shows Codex.</string>
     <string name="settings_tile_helper_one">Include 7 days when only one account is connected.</string>
-    <string name="settings_alerts_section">No surprises</string>
+    <string name="settings_alerts_section">Alerts</string>
     <string name="settings_high_alerts_title">High usage alerts</string>
     <string name="settings_high_alerts_helper">Warn when a window reaches 90% usage.</string>
     <string name="settings_renewal_title">Notify when a limit resets</string>
@@ -139,4 +139,38 @@
     <string name="error_codex_usage_unavailable">Codex usage unavailable (HTTP %1$d).</string>
     <string name="error_codex_rejected">Codex rejected the refreshed sign-in.</string>
     <string name="error_codex_refresh_failed">Codex usage refresh failed.</string>
+
+    <string name="overview_high">%1$s is near its limit</string>
+    <string name="overview_runs_out">%1$s runs out before it resets</string>
+    <string name="overview_exhausted">%1$s hit its limit</string>
+    <string name="usage_used">used</string>
+    <string name="resets_today">Resets at %1$s</string>
+    <string name="resets_later">Resets %1$s</string>
+    <string name="at_today">at %1$s</string>
+    <string name="resets_in">in %1$s</string>
+    <string name="pace_runs_out">At this pace, runs out %1$s</string>
+    <string name="pace_runs_out_window">%1$s: at this pace, runs out %2$s</string>
+    <string name="pace_lasts">At this pace, lasts until reset</string>
+    <string name="pace_unknown">Too early to tell</string>
+    <string name="tank_legend">The line marks how much of the window has passed.</string>
+    <string name="chart_legend">Water above the line: spending faster than time.</string>
+    <string name="chart_now">now</string>
+    <string name="history_today">today</string>
+    <string name="detail_resets">Resets</string>
+    <string name="history_title">By day</string>
+    <string name="history_helper">How much of the 7-day limit you spent each day.</string>
+    <string name="history_empty">History appears as the app records your usage.</string>
+    <string name="history_description">Today: %1$d%%. Highest day: %2$d%%.</string>
+    <string name="window_description">%1$s: %2$d%% used, %3$d%% of the time has passed</string>
+    <string name="action_back">Back</string>
+    <string name="accounts_add_any">Add account</string>
+    <string name="accounts_options">Options for %1$s</string>
+    <string name="accounts_feature">Show on widget and watch</string>
+    <string name="accounts_featured">On widget and watch</string>
+    <string name="settings_pace_title">Warn if it runs out before reset</string>
+    <string name="settings_pace_helper">One alert per window, when the current pace won\'t last until reset.</string>
+    <string name="notification_pace_channel">Usage pace</string>
+    <string name="widget_window_5h">5h · %1$s</string>
+    <string name="widget_window_7d">7d · %1$s</string>
+    <string name="widget_runs_out">out %1$s</string>
 </resources>

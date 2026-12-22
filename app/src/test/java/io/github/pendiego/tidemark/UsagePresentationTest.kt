@@ -1,5 +1,8 @@
 package io.github.pendiego.tidemark
 
+import io.github.pendiego.tidemark.data.Account
+import io.github.pendiego.tidemark.data.AccountUsage
+import io.github.pendiego.tidemark.data.Provider
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -31,4 +34,39 @@ class UsagePresentationTest {
         assertEquals(Renewal.In("1d 0h"), renewal(now + 86_399, now))
         assertEquals(Renewal.In("2d 3h"), renewal(now + 183_600, now))
     }
+
+    private val start = 1_000_000L
+    private val reset = start + 18_000
+
+    private fun five(percent: Int, resetAt: Long = reset) = WindowUsage(WindowKind.FiveHour, percent, resetAt)
+
+    @Test
+    fun fastSpendingPredictsWhenTheWindowRunsOut() {
+        assertEquals(Pace.RunsOut(start + 11_250), five(80).pace(start + 9_000))
+        assertEquals(Pace.Lasts, five(55).pace(start + 9_000))
+    }
+
+    @Test
+    fun paceStaysQuietEarlyAndOnStaleData() {
+        assertEquals(Pace.Unknown, five(50).pace(start + 1_700))
+        assertEquals(Pace.Exhausted, five(100).pace(start + 9_000))
+        assertEquals(Pace.Unknown, five(100).pace(reset + 1))
+    }
+
+    private fun usage(id: String, percent: Int, resetAt: Long = reset, hasUsage: Boolean = true) = AccountUsage(
+        account = Account(id, Provider.Claude, id), active = false, signedIn = true, hasUsage = hasUsage,
+        fiveHourPercent = percent, sevenDayPercent = 0, fiveHourResetAt = resetAt, sevenDayResetAt = 0L,
+        planType = "", error = "", refreshedAt = 0L,
+    )
+
+    @Test
+    fun overviewPicksTheWorstAccountThatHasData() {
+        val now = start + 9_000
+        val high = usage("high", 92, resetAt = now + 1_000)
+        val runsOut = usage("fast", 80)
+        assertEquals(Overview(UsageLevel.High, high.account), overview(listOf(high), now))
+        assertEquals(runsOut.account, overview(listOf(high, runsOut), now).account)
+        assertEquals(Overview(UsageLevel.Ok, null), overview(listOf(usage("off", 100, hasUsage = false)), now))
+    }
 }
+
