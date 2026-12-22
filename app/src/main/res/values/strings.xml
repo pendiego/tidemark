@@ -106,6 +106,7 @@
     <string name="hero_runs_out">Acaba %1$s</string>
     <string name="hero_early">%1$s antes de renovar</string>
     <string name="hero_high">Perto do limite</string>
+    <string name="connect_body">Acompanhe os dois limites aqui.</string>
     <string name="overview_runs_out">%1$s acaba antes de renovar</string>
     <string name="usage_used">usado</string>
     <string name="resets_today">Renova às %1$s</string>
@@ -116,7 +117,7 @@
     <string name="pace_runs_out_window">%1$s: neste ritmo, acaba %2$s</string>
     <string name="pace_lasts">Neste ritmo, dura até renovar</string>
     <string name="pace_unknown">Ainda é cedo para prever</string>
-    <string name="tank_legend">A linha marca quanto da janela já passou.</string>
+    <string name="tank_legend">Água: uso · Traço: tempo que passou</string>
     <string name="chart_legend">Água acima da linha: gasto mais rápido que o tempo.</string>
     <string name="chart_now">agora</string>
     <string name="history_today">hoje</string>

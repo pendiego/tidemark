@@ -193,19 +193,44 @@ private fun OverviewList(
                     onReconnect = { onReconnect(usage.account) },
                 )
             }
-            Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (accounts.any { it.signedIn && it.hasUsage }) {
-                    Text(stringResource(R.string.tank_legend), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
-                }
-                Provider.entries.filter { provider -> accounts.none { it.account.provider == provider } }.forEach { provider ->
-                    TextAction(
-                        text = stringResource(
-                            if (provider == Provider.Claude) R.string.accounts_connect_claude else R.string.accounts_connect_codex,
-                        ),
-                        onClick = { onConnect(provider) },
-                    )
-                }
+            if (accounts.any { it.signedIn && it.hasUsage }) {
+                Text(
+                    stringResource(R.string.tank_legend),
+                    Modifier.padding(horizontal = 24.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MutedInk,
+                )
             }
+            Provider.entries.filter { provider -> accounts.none { it.account.provider == provider } }.forEach { provider ->
+                ConnectCard(provider, onClick = { onConnect(provider) })
+            }
+        }
+    }
+}
+
+/** Offers the service that has no account yet. */
+@Composable
+private fun ConnectCard(provider: Provider, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    PaperCard(
+        Modifier
+            .padding(horizontal = 24.dp)
+            .pressScale(source)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(source, LocalIndication.current, role = Role.Button, onClick = onClick),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            BrandIcon(provider.icon)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(if (provider == Provider.Claude) R.string.accounts_connect_claude else R.string.accounts_connect_codex),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Ink,
+                )
+                Text(stringResource(R.string.connect_body), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
+            }
+            Icon(AppIcons.Arrow, contentDescription = null, tint = MutedInk, modifier = Modifier.size(16.dp))
         }
     }
 }

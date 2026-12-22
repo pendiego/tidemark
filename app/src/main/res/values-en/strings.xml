@@ -106,6 +106,7 @@
     <string name="hero_runs_out">Runs out %1$s</string>
     <string name="hero_early">%1$s before it resets</string>
     <string name="hero_high">Near the limit</string>
+    <string name="connect_body">Track both limits here.</string>
     <string name="overview_runs_out">%1$s runs out before it resets</string>
     <string name="usage_used">used</string>
     <string name="resets_today">Resets at %1$s</string>
@@ -116,7 +117,7 @@
     <string name="pace_runs_out_window">%1$s: at this pace, runs out %2$s</string>
     <string name="pace_lasts">At this pace, lasts until reset</string>
     <string name="pace_unknown">Too early to tell</string>
-    <string name="tank_legend">The line marks how much of the window has passed.</string>
+    <string name="tank_legend">Water: usage · Mark: time passed</string>
     <string name="chart_legend">Water above the line: spending faster than time.</string>
     <string name="chart_now">now</string>
     <string name="history_today">today</string>
