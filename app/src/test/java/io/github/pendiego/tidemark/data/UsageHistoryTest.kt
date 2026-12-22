@@ -32,6 +32,11 @@ class UsageHistoryTest {
     }
 
     @Test
+    fun aMissingWeeklyReadingKeepsTheLastBaseline() {
+        assertEquals(1, todaySpend(week(noon, 60), week(noon + 60, 0, 0L), week(noon + 120, 61)))
+    }
+
+    @Test
     fun daysBeforeTheFirstSampleHaveNoData() {
         val days = dailySpend(listOf(week(noon - 86_400, 10), week(noon, 30)), today, ZoneOffset.UTC)
         assertEquals(14, days.size)

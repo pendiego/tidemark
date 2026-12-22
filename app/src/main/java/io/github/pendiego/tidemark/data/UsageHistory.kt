@@ -94,7 +94,8 @@ internal data class DaySpend(val date: LocalDate, val points: Int?)
 internal fun dailySpend(samples: List<UsageSample>, today: LocalDate, zone: ZoneId): List<DaySpend> {
     fun day(at: Long) = Instant.ofEpochSecond(at).atZone(zone).toLocalDate()
     val spent = mutableMapOf<LocalDate, Int>()
-    samples.zipWithNext { a, b ->
+    val weeklyReadings = samples.filter { it.sevenDayResetAt > 0 }
+    weeklyReadings.zipWithNext { a, b ->
         val points = if (sameWindow(a.sevenDayResetAt, b.sevenDayResetAt, WindowKind.SevenDay)) {
             maxOf(0, b.sevenDayPercent - a.sevenDayPercent)
         } else {
@@ -102,7 +103,7 @@ internal fun dailySpend(samples: List<UsageSample>, today: LocalDate, zone: Zone
         }
         spent.merge(day(b.at), points, Int::plus)
     }
-    val firstDay = samples.firstOrNull()?.let { day(it.at) }
+    val firstDay = weeklyReadings.firstOrNull()?.let { day(it.at) }
     return (13L downTo 0L).map { back ->
         val date = today.minusDays(back)
         DaySpend(date, if (firstDay == null || date < firstDay) null else spent[date] ?: 0)
