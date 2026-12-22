@@ -35,18 +35,7 @@ class UsageRefreshReceiver : BroadcastReceiver() {
                 if (!manager.hasAnyAccount()) {
                     scheduler.cancel()
                 } else {
-                    // Always reschedule before the network: a process killed mid-refresh must not end the alarm chain.
-                    scheduler.scheduleNext()
-                    val before = usageLevels(context)
-                    try {
-                        // Its own renewal check afterwards sees the fresh windows; nothing is announced twice.
-                        manager.refreshIfStale(force = false)
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Background refresh failed", e)
-                    }
-                    if (usageLevels(context) == before) {
-                        scheduler.scheduleNext(UsageRefreshScheduler.IDLE_REFRESH_MS)
-                    }
+                    refreshAndReschedule(context, manager, scheduler)
                 }
                 updater.checkIfDue()
                 updater.unannouncedVersion()?.let {
@@ -59,6 +48,24 @@ class UsageRefreshReceiver : BroadcastReceiver() {
                 pendingResult.finish()
             }
         }.start()
+    }
+
+    private fun refreshAndReschedule(
+        context: Context,
+        manager: UsageRefreshManager,
+        scheduler: UsageRefreshScheduler,
+    ) {
+        scheduler.scheduleNext()
+        val before = usageLevels(context)
+        try {
+            // Its own renewal check afterwards sees the fresh windows; nothing is announced twice.
+            manager.refreshIfStale(force = false)
+        } catch (e: Exception) {
+            Log.w(TAG, "Background refresh failed", e)
+        }
+        if (usageLevels(context) == before) {
+            scheduler.scheduleNext(UsageRefreshScheduler.IDLE_REFRESH_MS)
+        }
     }
 
     private companion object {

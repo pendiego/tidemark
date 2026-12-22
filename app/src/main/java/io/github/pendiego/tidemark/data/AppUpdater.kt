@@ -42,10 +42,13 @@ class AppUpdater(context: Context) {
     }
 
     fun check() {
-        // Marked first: a failing check waits for the next interval instead of repeating on every alarm.
-        prefs.edit().putLong(KEY_CHECKED_AT, System.currentTimeMillis()).apply()
+        markChecked()
         val release = latestRelease()
         prefs.edit().putString(KEY_LATEST, release?.version).apply()
+    }
+
+    private fun markChecked() {
+        prefs.edit().putLong(KEY_CHECKED_AT, System.currentTimeMillis()).apply()
     }
 
     /** True once, on the first run after an update installed from inside the app. */
@@ -143,7 +146,6 @@ class AppUpdater(context: Context) {
             val intent = result.await()
             when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
                 PackageInstaller.STATUS_SUCCESS -> Unit
-                // First update, or Android below 12: the system asks the user and shows its own errors from here on.
                 PackageInstaller.STATUS_PENDING_USER_ACTION ->
                     IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
                         ?.let { appContext.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -171,8 +173,8 @@ class AppUpdater(context: Context) {
 
 /** Compares dotted numbers ("0.1.10" > "0.1.9"); anything that is not plain numbers is never newer. */
 internal fun isNewerVersion(candidate: String, current: String): Boolean {
-    val a = candidate.split('.').map { it.toLongOrNull() ?: return false }
-    val b = current.split('.').map { it.toLongOrNull() ?: return false }
+    val a = versionParts(candidate) ?: return false
+    val b = versionParts(current) ?: return false
     val n = maxOf(a.size, b.size)
     for (i in 0 until n) {
         val x = a.getOrElse(i) { 0L }
@@ -180,4 +182,10 @@ internal fun isNewerVersion(candidate: String, current: String): Boolean {
         if (x != y) return x > y
     }
     return false
+}
+
+private fun versionParts(version: String): List<Long>? {
+    val parts = version.split('.')
+    if (parts.any { part -> part.isEmpty() || part.any { it !in '0'..'9' } }) return null
+    return parts.map { it.toLongOrNull() ?: return null }
 }

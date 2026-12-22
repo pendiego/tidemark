@@ -31,17 +31,16 @@ android {
         compose = true
     }
 
-    // Without the key (forks), both types fall back to the debug one. Sharing it lets debug and release install over each other.
-    val signing = signingConfigs.findByName("tidemark") ?: signingConfigs.getByName("debug")
+    val sharedDebugReleaseSigning = signingConfigs.findByName("tidemark") ?: signingConfigs.getByName("debug")
     buildTypes {
         debug {
-            signingConfig = signing
+            signingConfig = sharedDebugReleaseSigning
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            signingConfig = signing
+            signingConfig = sharedDebugReleaseSigning
         }
     }
 
