@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -111,20 +110,15 @@ internal fun UsageScreen(
 
 @Composable
 private fun ScreenColumn(scroll: ScrollState, content: @Composable ColumnScope.() -> Unit) {
-    Box(
-        modifier = Modifier.fillMaxSize().verticalScroll(scroll),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 600.dp)
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(top = 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            content = content,
-        )
-    }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(scroll)
+            .padding(horizontal = 24.dp)
+            .padding(top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -324,7 +318,7 @@ private fun windowColor(window: WindowUsage): Color = when {
 
 @Composable
 private fun TideTank(window: WindowUsage, elapsed: Float?) {
-    val level by animateFloatAsState(window.percent.coerceIn(0, 100) / 100f, tween(300), label = "level")
+    val level by animateFloatAsState(window.percent / 100f, tween(300), label = "level")
     val track = SurfaceWarm
     val water = windowColor(window)
     val mark = Ink
@@ -477,25 +471,23 @@ private fun TideChart(
         fun point(time: Float, used: Float) = Offset(time * size.width, size.height * (1f - used))
         clipPath(roundedPath(8.dp.toPx())) {
             drawRect(track)
-            if (curve.isNotEmpty()) {
-                val surface = Path().apply {
-                    curve.forEachIndexed { index, (time, used) ->
-                        val p = point(time, used)
-                        if (index == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
-                    }
+            val surface = Path().apply {
+                curve.forEachIndexed { index, (time, used) ->
+                    val p = point(time, used)
+                    if (index == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
                 }
-                val area = Path().apply {
-                    addPath(surface)
-                    lineTo(curve.last().first * size.width, size.height)
-                    lineTo(curve.first().first * size.width, size.height)
-                    close()
-                }
-                drawPath(area, water.copy(alpha = 0.55f))
-                drawPath(surface, water, style = Stroke(2.dp.toPx()))
             }
+            val area = Path().apply {
+                addPath(surface)
+                lineTo(curve.last().first * size.width, size.height)
+                lineTo(curve.first().first * size.width, size.height)
+                close()
+            }
+            drawPath(area, water.copy(alpha = 0.55f))
+            drawPath(surface, water, style = Stroke(2.dp.toPx()))
             drawLine(even, point(0f, 0f), point(1f, 1f), strokeWidth = 2.dp.toPx())
         }
-        val here = point(elapsed, window.percent.coerceIn(0, 100) / 100f)
+        val here = point(elapsed, window.percent / 100f)
         if (runsOut != null) {
             drawLine(
                 danger,

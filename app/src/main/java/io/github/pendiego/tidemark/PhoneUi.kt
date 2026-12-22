@@ -48,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -64,7 +63,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
 
-// Colors live in res/values(-night)/colors.xml so the app and the widget share them.
 internal val Bg: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.bg)
 internal val SurfaceCream: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.surface_cream)
 internal val SurfaceWarm: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.surface_warm)
@@ -289,18 +287,16 @@ internal fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier 
 internal fun TextAction(
     text: String,
     onClick: () -> Unit,
-    color: Color = Color.Unspecified,
     trailingIcon: ImageVector? = null,
 ) {
-    val content = color.takeOrElse { Ink }
     TextButton(
         onClick = onClick,
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
     ) {
-        Text(text = text, style = MaterialTheme.typography.labelLarge, color = content)
+        Text(text = text, style = MaterialTheme.typography.labelLarge, color = Ink)
         if (trailingIcon != null) {
             Spacer(modifier = Modifier.width(4.dp))
-            Icon(imageVector = trailingIcon, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
+            Icon(imageVector = trailingIcon, contentDescription = null, tint = Ink, modifier = Modifier.size(16.dp))
         }
     }
 }

@@ -2,7 +2,6 @@ package io.github.pendiego.tidemark
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -43,39 +41,36 @@ internal fun AccountsScreen(
     var optionsId by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 600.dp)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(top = 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            if (accounts.isEmpty()) {
-                FirstUse(onAdd)
-            } else {
-                Text(
-                    text = stringResource(R.string.accounts_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = Ink,
-                )
-                Provider.entries.forEach { provider ->
-                    val own = accounts.filter { it.account.provider == provider }
-                    own.forEach { usage ->
-                        AccountCard(
-                            usage = usage,
-                            featured = own.size > 1 && usage.active,
-                            onOptions = { optionsId = usage.account.id },
-                            onReconnect = { onReconnect(usage.account) },
-                        )
-                    }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp)
+            .padding(top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        if (accounts.isEmpty()) {
+            FirstUse(onAdd)
+        } else {
+            Text(
+                text = stringResource(R.string.accounts_title),
+                style = MaterialTheme.typography.headlineMedium,
+                color = Ink,
+            )
+            Provider.entries.forEach { provider ->
+                val own = accounts.filter { it.account.provider == provider }
+                own.forEach { usage ->
+                    AccountCard(
+                        usage = usage,
+                        featured = own.size > 1 && usage.active,
+                        onOptions = { optionsId = usage.account.id },
+                        onReconnect = { onReconnect(usage.account) },
+                    )
                 }
-                SecondaryButton(text = stringResource(R.string.accounts_add_any), onClick = { adding = true })
             }
-            PrivacyNote()
+            SecondaryButton(text = stringResource(R.string.accounts_add_any), onClick = { adding = true })
         }
+        PrivacyNote()
     }
 
     accounts.firstOrNull { it.account.id == optionsId }?.let { usage ->

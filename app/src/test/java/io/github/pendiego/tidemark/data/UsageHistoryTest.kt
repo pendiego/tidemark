@@ -43,10 +43,10 @@ class UsageHistoryTest {
     fun curveLeavesOutThePreviousWindow() {
         val start = 1_000_000L
         val reset = start + 18_000
+        val lateReadingOfOldWindow = UsageSample(start + 60, 90, 0, start, 0L)
         val samples = listOf(
             UsageSample(start - 60, 90, 0, start, 0L),
-            // Still reports the old window even though it was taken after the new one began.
-            UsageSample(start + 60, 90, 0, start, 0L),
+            lateReadingOfOldWindow,
             UsageSample(start + 4_500, 20, 0, reset, 0L),
         )
         assertEquals(

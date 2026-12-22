@@ -24,7 +24,6 @@ class UsageHistory(context: Context, accountId: String) {
     private val atomicFile = AtomicFile(file)
 
     internal fun record(sample: UsageSample) = synchronized(LOCK) {
-        // A disk failure must not fail the usage refresh.
         runCatching {
             val text = readText()
             val samples = parseHistory(text)
@@ -73,7 +72,6 @@ class UsageHistory(context: Context, accountId: String) {
     }
 }
 
-/** Reset times drift a little between responses; a new window moves them by about its whole length. */
 internal fun sameWindow(resetA: Long, resetB: Long, kind: WindowKind): Boolean =
     abs(resetA - resetB) < kind.seconds / 2
 
@@ -82,12 +80,13 @@ private fun UsageSample.repeats(next: UsageSample): Boolean =
         sameWindow(fiveHourResetAt, next.fiveHourResetAt, WindowKind.FiveHour) &&
         sameWindow(sevenDayResetAt, next.sevenDayResetAt, WindowKind.SevenDay)
 
-internal fun parseHistory(text: String): List<UsageSample> =
-    // An unterminated last line is a torn write: its last number may be cut short.
-    text.substring(0, text.lastIndexOf('\n') + 1).lines().mapNotNull { line ->
-    val fields = line.split(',').map { it.toLongOrNull() ?: return@mapNotNull null }
-    if (fields.size != 5) return@mapNotNull null
-    UsageSample(fields[0], fields[1].toInt(), fields[2].toInt(), fields[3], fields[4])
+internal fun parseHistory(text: String): List<UsageSample> {
+    val completeLines = text.substring(0, text.lastIndexOf('\n') + 1).lines()
+    return completeLines.mapNotNull { line ->
+        val fields = line.split(',').map { it.toLongOrNull() ?: return@mapNotNull null }
+        if (fields.size != 5) return@mapNotNull null
+        UsageSample(fields[0], fields[1].toInt(), fields[2].toInt(), fields[3], fields[4])
+    }
 }
 
 internal data class DaySpend(val date: LocalDate, val points: Int?)
@@ -113,7 +112,7 @@ internal fun dailySpend(samples: List<UsageSample>, today: LocalDate, zone: Zone
 internal fun windowCurve(window: WindowUsage, samples: List<UsageSample>, now: Long): List<Pair<Float, Float>> {
     val elapsed = window.elapsed(now) ?: return emptyList()
     val start = window.resetAt - window.kind.seconds
-    fun fraction(percent: Int) = (percent / 100f).coerceIn(0f, 1f)
+    fun fraction(percent: Int) = percent / 100f
     val recorded = samples.mapNotNull { sample ->
         val (percent, resetAt) = when (window.kind) {
             WindowKind.FiveHour -> sample.fiveHourPercent to sample.fiveHourResetAt
