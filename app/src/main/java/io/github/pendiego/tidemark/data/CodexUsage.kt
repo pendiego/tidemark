@@ -340,6 +340,17 @@ class CodexRefresher(
             // A sign-out may have landed while the usage request was in flight; do not resurrect it.
             if (!credentials.isSignedIn()) return@synchronized repository.read()
             repository.save(next)
+            if (next.hasUsage && next.error.isBlank()) {
+                UsageHistory(appContext, account.id).record(
+                    UsageSample(
+                        now / 1000,
+                        next.fiveHourPercent,
+                        next.sevenDayPercent,
+                        next.fiveHourResetAt,
+                        next.sevenDayResetAt,
+                    ),
+                )
+            }
             if (!isHighUsage(current.fiveHourPercent, current.sevenDayPercent) &&
                 next.hasUsage && isHighUsage(next.fiveHourPercent, next.sevenDayPercent)
             ) {

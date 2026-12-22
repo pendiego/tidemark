@@ -12,6 +12,9 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import io.github.pendiego.tidemark.MainActivity
 import io.github.pendiego.tidemark.R
+import io.github.pendiego.tidemark.WindowKind
+import io.github.pendiego.tidemark.WindowUsage
+import io.github.pendiego.tidemark.atLabel
 
 class UsageAlertNotifier(context: Context) {
     private val appContext = context.applicationContext
@@ -23,7 +26,7 @@ class UsageAlertNotifier(context: Context) {
 
         createChannel(CHANNEL_ID, appContext.getString(R.string.notification_high_usage_channel))
         val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_mark)
             .setContentTitle(appContext.getString(R.string.notification_high_usage_title))
             .setContentText("${account.label} · 5h $fiveHourPercent% · 7d $sevenDayPercent%")
             .setContentIntent(openApp())
@@ -35,12 +38,36 @@ class UsageAlertNotifier(context: Context) {
         notificationManager.notify(account.id, NOTIFICATION_ID, notification)
     }
 
+    /** False when the notification could not be posted. */
+    internal fun notifyPace(account: Account, window: WindowUsage, runsOutAt: Long): Boolean {
+        if (!canPostNotifications()) return false
+
+        createChannel(PACE_CHANNEL_ID, appContext.getString(R.string.notification_pace_channel))
+        val notification = NotificationCompat.Builder(appContext, PACE_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_mark)
+            .setContentTitle(appContext.getString(R.string.overview_runs_out, account.label))
+            .setContentText(
+                appContext.getString(
+                    R.string.pace_runs_out_window,
+                    appContext.getString(window.kind.label),
+                    atLabel(appContext, runsOutAt, System.currentTimeMillis() / 1000),
+                ),
+            )
+            .setContentIntent(openApp())
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .build()
+
+        notificationManager.notify(paceTag(account, window.kind), PACE_NOTIFICATION_ID, notification)
+        return true
+    }
+
     internal fun notifyRenewed(window: UsageWindow) {
         if (!canPostNotifications()) return
 
         createChannel(RENEWAL_CHANNEL_ID, appContext.getString(R.string.notification_renewal_channel))
         val notification = NotificationCompat.Builder(appContext, RENEWAL_CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_mark)
             .setContentTitle(
                 appContext.getString(
                     if (window.key.endsWith("_5h")) R.string.notification_renewed_title_5h else R.string.notification_renewed_title_7d,
@@ -82,8 +109,14 @@ class UsageAlertNotifier(context: Context) {
         private const val NOTIFICATION_ID = 9001
         private const val RENEWAL_CHANNEL_ID = "usage_renewals"
         private const val RENEWAL_NOTIFICATION_ID = 9100
+        private const val PACE_CHANNEL_ID = "usage_pace"
+        private const val PACE_NOTIFICATION_ID = 9200
     }
 }
+
+/** Identifies one window of one account, for the pace alert and for remembering it was sent. */
+internal fun paceTag(account: Account, kind: WindowKind): String =
+    "${account.id}_${if (kind == WindowKind.FiveHour) "5h" else "7d"}"
 
 internal const val HIGH_USAGE_PERCENT = 90
 
