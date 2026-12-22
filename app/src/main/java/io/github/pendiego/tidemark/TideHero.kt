@@ -126,7 +126,7 @@ private fun HeroChart(
 ) {
     val curve = samples?.let { windowCurve(window, it, now) }
     val blockedFrom = when (pace) {
-        is Pace.RunsOut -> (pace.at - (window.resetAt - window.kind.seconds)).toFloat() / window.kind.seconds
+        is Pace.RunsOut -> (pace.at - window.startAt).toFloat() / window.length
         Pace.Exhausted -> elapsed
         else -> null
     }

@@ -41,6 +41,15 @@ class UsagePresentationTest {
     private fun five(percent: Int, resetAt: Long = reset) = WindowUsage(WindowKind.FiveHour, percent, resetAt)
 
     @Test
+    fun monthWindowStartsOneCalendarMonthBeforeReset() {
+        val resetAt = java.time.Instant.parse("2027-01-01T00:00:00Z").epochSecond
+        val startAt = java.time.Instant.parse("2026-12-01T00:00:00Z").epochSecond
+        val month = WindowUsage(WindowKind.Month, 50, resetAt)
+        assertEquals(startAt, month.startAt)
+        assertEquals(resetAt - startAt, month.length)
+    }
+
+    @Test
     fun fastSpendingPredictsWhenTheWindowRunsOut() {
         assertEquals(Pace.RunsOut(start + 11_250), five(80).pace(start + 9_000))
         assertEquals(Pace.Lasts, five(55).pace(start + 9_000))
@@ -55,7 +64,7 @@ class UsagePresentationTest {
 
     private fun usage(id: String, percent: Int, resetAt: Long = reset, hasUsage: Boolean = true) = AccountUsage(
         account = Account(id, Provider.Claude, id), active = false, signedIn = true, hasUsage = hasUsage,
-        fiveHourPercent = percent, sevenDayPercent = 0, fiveHourResetAt = resetAt, sevenDayResetAt = 0L,
+        windows = listOf(five(percent, resetAt), WindowUsage(WindowKind.SevenDay, 0, 0L)),
         planType = "", error = "", refreshedAt = 0L,
     )
 

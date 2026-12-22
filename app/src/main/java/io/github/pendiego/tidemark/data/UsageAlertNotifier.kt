@@ -15,20 +15,25 @@ import io.github.pendiego.tidemark.R
 import io.github.pendiego.tidemark.WindowKind
 import io.github.pendiego.tidemark.WindowUsage
 import io.github.pendiego.tidemark.atLabel
+import io.github.pendiego.tidemark.shortLabel
 
 class UsageAlertNotifier(context: Context) {
     private val appContext = context.applicationContext
     private val notificationManager = NotificationManagerCompat.from(appContext)
 
-    fun notifyHighUsage(account: Account, fiveHourPercent: Int, sevenDayPercent: Int) {
-        if (!UsageSettings(appContext).highUsageAlertsEnabled || !isHighUsage(fiveHourPercent, sevenDayPercent)) return
+    internal fun notifyHighUsage(account: Account, windows: List<WindowUsage>) {
+        if (!UsageSettings(appContext).highUsageAlertsEnabled || !isHighUsage(windows)) return
         if (!canPostNotifications()) return
 
         createChannel(CHANNEL_ID, appContext.getString(R.string.notification_high_usage_channel))
         val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_mark)
             .setContentTitle(appContext.getString(R.string.notification_high_usage_title))
-            .setContentText("${account.label} · 5h $fiveHourPercent% · 7d $sevenDayPercent%")
+            .setContentText(
+                "${account.label} · " + windows.joinToString(" · ") {
+                    "${it.kind.shortLabel(appContext)} ${it.percent}%"
+                },
+            )
             .setContentIntent(openApp())
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
@@ -69,7 +74,11 @@ class UsageAlertNotifier(context: Context) {
             .setSmallIcon(R.drawable.ic_mark)
             .setContentTitle(
                 appContext.getString(
-                    if (window.key.endsWith("_5h")) R.string.notification_renewed_title_5h else R.string.notification_renewed_title_7d,
+                    when {
+                        window.key.endsWith("_5h") -> R.string.notification_renewed_title_5h
+                        window.key.endsWith("_7d") -> R.string.notification_renewed_title_7d
+                        else -> R.string.notification_renewed_title_month
+                    },
                     window.label,
                 ),
             )
@@ -149,9 +158,9 @@ class UsageAlertNotifier(context: Context) {
 }
 
 internal fun paceTag(account: Account, kind: WindowKind): String =
-    "${account.id}_${if (kind == WindowKind.FiveHour) "5h" else "7d"}"
+    "${account.id}_${kind.key}"
 
 internal const val HIGH_USAGE_PERCENT = 90
 
-internal fun isHighUsage(fiveHourPercent: Int, sevenDayPercent: Int): Boolean =
-    fiveHourPercent >= HIGH_USAGE_PERCENT || sevenDayPercent >= HIGH_USAGE_PERCENT
+internal fun isHighUsage(windows: List<WindowUsage>): Boolean =
+    windows.any { it.percent >= HIGH_USAGE_PERCENT }

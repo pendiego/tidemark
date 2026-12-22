@@ -14,13 +14,36 @@ class UsageHistoryTest {
 
     private fun week(at: Long, percent: Int, resetAt: Long = weekReset) = UsageSample(at, 0, percent, 0L, resetAt)
 
+    private fun month(at: Long, percent: Int, resetAt: Long = weekReset) =
+        UsageSample(at, 0, 0, 0L, 0L, percent, resetAt)
+
     private fun todaySpend(vararg samples: UsageSample) = dailySpend(samples.toList(), today, ZoneOffset.UTC).last().points
+
+    private fun todayMonthSpend(vararg samples: UsageSample) =
+        dailySpend(samples.toList(), today, ZoneOffset.UTC, WindowKind.Month).last().points
+
+    @Test
+    fun dailySpendCanReadTheMonthlyWindow() {
+        assertEquals(25, todayMonthSpend(month(noon, 10), month(noon + 60, 35)))
+        assertEquals(4, todayMonthSpend(month(noon, 60), month(noon + 60, 4, weekReset + 31 * 86_400)))
+    }
 
     @Test
     fun interruptedWritesAreIgnored() {
         assertEquals(
             listOf(UsageSample(1, 2, 3, 4, 5)),
             parseHistory("1,2,3,4,5\n6,7,8\n6,7,8,9,10"),
+        )
+    }
+
+    @Test
+    fun parsesBothFiveAndSevenFieldLines() {
+        assertEquals(
+            listOf(
+                UsageSample(1, 2, 3, 4, 5),
+                UsageSample(6, 7, 8, 9, 10, 11, 12),
+            ),
+            parseHistory("1,2,3,4,5\n6,7,8,9,10,11,12\n"),
         )
     }
 

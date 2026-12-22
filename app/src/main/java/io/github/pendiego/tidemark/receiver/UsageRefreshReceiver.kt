@@ -74,4 +74,4 @@ class UsageRefreshReceiver : BroadcastReceiver() {
 }
 
 private fun usageLevels(context: Context) =
-    accountUsages(context).map { it.fiveHourPercent to it.sevenDayPercent }
+    accountUsages(context).map { u -> u.windows.map { it.percent } }

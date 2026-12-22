@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import io.github.pendiego.tidemark.WindowKind
 import io.github.pendiego.tidemark.receiver.UsageRefreshReceiver
 
 /** One usage window as last seen by the phone. */
@@ -43,10 +44,17 @@ class UsageResetWatcher(context: Context) {
     fun check(nowSeconds: Long = System.currentTimeMillis() / 1000) {
         val windows = accountUsages(appContext).flatMap { usage ->
             val account = usage.account
-            listOf(
-                UsageWindow("${account.id}_5h", account.provider.title, account.label, usage.fiveHourResetAt, usage.fiveHourPercent, usage.hasUsage),
-                UsageWindow("${account.id}_7d", account.provider.title, account.label, usage.sevenDayResetAt, usage.sevenDayPercent, usage.hasUsage),
-            )
+            WindowKind.entries.map { kind ->
+                val window = usage.windows.firstOrNull { it.kind == kind }
+                UsageWindow(
+                    key = "${account.id}_${kind.key}",
+                    provider = account.provider.title,
+                    label = account.label,
+                    resetAt = window?.resetAt ?: 0L,
+                    percent = window?.percent ?: 0,
+                    available = usage.hasUsage && window != null,
+                )
+            }
         }
         val tracked = windows.associate { it.key to (prefs.getLong(it.key + AT, 0L) to prefs.getInt(it.key + PERCENT, 0)) }
         val step = renewalStep(windows, tracked, nowSeconds)

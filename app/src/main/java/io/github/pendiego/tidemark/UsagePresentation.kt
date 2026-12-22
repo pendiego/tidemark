@@ -8,6 +8,7 @@ import io.github.pendiego.tidemark.data.AccountUsage
 import io.github.pendiego.tidemark.data.HIGH_USAGE_PERCENT
 import java.time.Instant
 import java.time.ZoneId
+import java.time.ZoneOffset
 
 internal sealed interface Renewal {
     data object Unknown : Renewal
@@ -34,18 +35,24 @@ internal fun duration(seconds: Long): String {
     }
 }
 
-internal enum class WindowKind(val seconds: Long, @StringRes val label: Int) {
-    FiveHour(18_000, R.string.window_5h),
-    SevenDay(604_800, R.string.window_7d),
+internal enum class WindowKind(val key: String, val seconds: Long, @StringRes val label: Int) {
+    FiveHour("5h", 18_000, R.string.window_5h),
+    SevenDay("7d", 604_800, R.string.window_7d),
+    Month("month", 2_592_000, R.string.window_month),
 }
 
-internal data class WindowUsage(val kind: WindowKind, val percent: Int, val resetAt: Long)
+internal fun WindowKind.shortLabel(context: Context): String =
+    if (this == WindowKind.Month) context.getString(label) else key
 
-internal val AccountUsage.windows: List<WindowUsage>
-    get() = listOf(
-        WindowUsage(WindowKind.FiveHour, fiveHourPercent, fiveHourResetAt),
-        WindowUsage(WindowKind.SevenDay, sevenDayPercent, sevenDayResetAt),
-    )
+internal data class WindowUsage(val kind: WindowKind, val percent: Int, val resetAt: Long) {
+    val startAt: Long
+        get() = if (kind == WindowKind.Month) {
+            Instant.ofEpochSecond(resetAt).atZone(ZoneOffset.UTC).minusMonths(1).toEpochSecond()
+        } else {
+            resetAt - kind.seconds
+        }
+    val length: Long get() = resetAt - startAt
+}
 
 internal sealed interface Pace {
     data object Unknown : Pace
@@ -57,8 +64,8 @@ internal sealed interface Pace {
 
 internal fun WindowUsage.elapsed(now: Long): Float? {
     if (resetAt <= now) return null
-    val gone = now - (resetAt - kind.seconds)
-    return if (gone < 0) null else gone.toFloat() / kind.seconds
+    val gone = now - startAt
+    return if (gone < 0) null else gone.toFloat() / length
 }
 
 internal fun WindowUsage.pace(now: Long): Pace {
@@ -67,9 +74,9 @@ internal fun WindowUsage.pace(now: Long): Pace {
     val elapsed = elapsed(now)
     if (elapsed == null || elapsed < 0.1f || percent == 0) return Pace.Unknown
     // shortcut: average since the window started, not the recent rate; use the history if bursts mislead.
-    val start = resetAt - kind.seconds
+    val start = startAt
     val end = start + (now - start) * 100 / percent
-    return if (end < resetAt - kind.seconds / 10) Pace.RunsOut(end) else Pace.Lasts
+    return if (end < resetAt - length / 10) Pace.RunsOut(end) else Pace.Lasts
 }
 
 internal enum class UsageLevel { Ok, High, RunsOut, Exhausted }
@@ -110,8 +117,12 @@ internal fun isToday(epochSeconds: Long, now: Long): Boolean {
 }
 
 internal fun clockLabel(context: Context, epochSeconds: Long, now: Long): String {
-    var flags = DateUtils.FORMAT_SHOW_TIME
-    if (!isToday(epochSeconds, now)) flags = flags or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY
+    val flags = when {
+        isToday(epochSeconds, now) -> DateUtils.FORMAT_SHOW_TIME
+        epochSeconds - now < 604_800 ->
+            DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY
+        else -> DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_NO_YEAR
+    }
     return DateUtils.formatDateTime(context, epochSeconds * 1000, flags)
 }
 

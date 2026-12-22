@@ -24,7 +24,6 @@ import io.github.pendiego.tidemark.data.UsageRefreshScheduler
 import io.github.pendiego.tidemark.data.accountUsages
 import io.github.pendiego.tidemark.isToday
 import io.github.pendiego.tidemark.pace
-import io.github.pendiego.tidemark.windows
 import java.time.Instant
 
 private class WindowViews(val label: Int, val percent: Int, val progress: Int, val reset: Int)
@@ -186,6 +185,7 @@ private fun resetText(context: Context, size: WidgetSize, window: WindowUsage, p
     val format = when (window.kind) {
         WindowKind.FiveHour -> R.string.widget_window_5h
         WindowKind.SevenDay -> R.string.widget_window_7d
+        WindowKind.Month -> R.string.widget_window_month
     }
     return context.getString(format, time)
 }

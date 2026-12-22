@@ -50,7 +50,7 @@
     <string name="settings_high_alerts_title">High usage alerts</string>
     <string name="settings_high_alerts_helper">Warn when a window reaches 90% usage.</string>
     <string name="settings_renewal_title">Notify when a limit resets</string>
-    <string name="settings_renewal_helper">Notify when a 5-hour or 7-day window you used returns to zero.</string>
+    <string name="settings_renewal_helper">Notify when a limit you used returns to zero.</string>
     <string name="settings_exact_alarm_note">Without the alarm permission, Android may delay the renewal alert by up to 1 hour.</string>
     <string name="settings_allow_exact_alarms">Allow alerts on time</string>
     <string name="settings_unofficial_note">Tidemark is unofficial. It is not affiliated with Anthropic, OpenAI or any other AI company.\nBased on Claude Usage Companion by gahingwoo (MIT license).</string>
@@ -84,6 +84,7 @@
     <string name="renewal_unknown">Reset time unavailable</string>
     <string name="window_5h">5 hours</string>
     <string name="window_7d">7 days</string>
+    <string name="window_month">Month</string>
 
     <string name="widget_set_up">Set up on your phone</string>
     <string name="widget_waiting_data">Waiting for data</string>
@@ -93,6 +94,7 @@
     <string name="notification_high_usage_title">Time to keep an eye on it</string>
     <string name="notification_renewed_title_5h">%1$s: 5-hour limit renewed</string>
     <string name="notification_renewed_title_7d">%1$s: 7-day limit renewed</string>
+    <string name="notification_renewed_title_month">%1$s: monthly limit renewed</string>
     <string name="notification_renewed_text">You had used %1$d%%. You can use it again.</string>
 
     <string name="error_claude_token_required">OAuth token required.</string>
@@ -131,6 +133,7 @@
     <string name="detail_resets">Resets</string>
     <string name="history_title">By day</string>
     <string name="history_helper">How much of the 7-day limit you spent each day.</string>
+    <string name="history_helper_month">How much of the monthly limit you spent each day.</string>
     <string name="history_empty">History appears as the app records your usage.</string>
     <string name="history_description">Today: %1$d%%. Highest day: %2$d%%.</string>
     <string name="window_description">%1$s: %2$d%% used, %3$d%% of the time has passed</string>
@@ -144,6 +147,7 @@
     <string name="notification_pace_channel">Usage pace</string>
     <string name="widget_window_5h">5h · %1$s</string>
     <string name="widget_window_7d">7d · %1$s</string>
+    <string name="widget_window_month">Month · %1$s</string>
     <string name="widget_runs_out">out %1$s</string>
 
     <string name="update_available">Tidemark %1$s is available</string>

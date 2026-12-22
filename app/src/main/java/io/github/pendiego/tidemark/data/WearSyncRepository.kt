@@ -4,6 +4,7 @@ import android.content.Context
 import com.google.android.gms.wearable.DataMap
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
+import io.github.pendiego.tidemark.WindowKind
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -25,11 +26,13 @@ class WearSyncRepository(context: Context) {
         val signature = usages.joinToString(";") { u ->
             listOf(
                 u.account.id, u.account.provider.id, u.account.label, u.active, u.signedIn, u.hasUsage,
-                u.fiveHourPercent, u.sevenDayPercent, u.fiveHourResetAt, u.sevenDayResetAt,
+                u.windows.joinToString(",") { "${it.kind.key}:${it.percent}:${it.resetAt}" },
             ).joinToString("|")
         } + "#${settings.tileShowsSevenDay}|${settings.highUsageAlertsEnabled}"
         val json = JSONArray(
             usages.map { u ->
+                fun percent(kind: WindowKind) = u.windows.firstOrNull { it.kind == kind }?.percent ?: 0
+                fun resetAt(kind: WindowKind) = u.windows.firstOrNull { it.kind == kind }?.resetAt ?: 0L
                 JSONObject()
                     .put("id", u.account.id)
                     .put("provider", u.account.provider.id)
@@ -37,10 +40,21 @@ class WearSyncRepository(context: Context) {
                     .put("active", u.active)
                     .put("signed_in", u.signedIn)
                     .put("has_usage", u.hasUsage)
-                    .put("five_hour_percent", u.fiveHourPercent)
-                    .put("seven_day_percent", u.sevenDayPercent)
-                    .put("five_hour_reset_at", u.fiveHourResetAt)
-                    .put("seven_day_reset_at", u.sevenDayResetAt)
+                    .put("five_hour_percent", percent(WindowKind.FiveHour))
+                    .put("seven_day_percent", percent(WindowKind.SevenDay))
+                    .put("five_hour_reset_at", resetAt(WindowKind.FiveHour))
+                    .put("seven_day_reset_at", resetAt(WindowKind.SevenDay))
+                    .put(
+                        "windows",
+                        JSONArray(
+                            u.windows.map { w ->
+                                JSONObject()
+                                    .put("kind", w.kind.key)
+                                    .put("percent", w.percent)
+                                    .put("reset_at", w.resetAt)
+                            },
+                        ),
+                    )
                     .put("updated_at", u.refreshedAt)
             },
         ).toString()

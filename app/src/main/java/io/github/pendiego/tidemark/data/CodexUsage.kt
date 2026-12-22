@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import android.util.Base64
 import androidx.annotation.StringRes
 import io.github.pendiego.tidemark.R
+import io.github.pendiego.tidemark.WindowKind
+import io.github.pendiego.tidemark.WindowUsage
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -21,6 +23,12 @@ data class CodexUsage(
     val planType: String,
     val error: String,
 ) {
+    internal val windows: List<WindowUsage>
+        get() = listOf(
+            WindowUsage(WindowKind.FiveHour, fiveHourPercent, fiveHourResetAt),
+            WindowUsage(WindowKind.SevenDay, sevenDayPercent, sevenDayResetAt),
+        )
+
     companion object {
         val SignedOut = CodexUsage(false, false, 0, 0, 0L, 0L, "", "")
     }
@@ -356,21 +364,11 @@ class CodexRefresher(
             // A sign-out may have landed while the usage request was in flight; do not resurrect it.
             if (!credentials.isSignedIn()) return@synchronized repository.read()
             if (next.hasUsage && next.error.isBlank()) {
-                UsageHistory(appContext, account.id).record(
-                    UsageSample(
-                        now / 1000,
-                        next.fiveHourPercent,
-                        next.sevenDayPercent,
-                        next.fiveHourResetAt,
-                        next.sevenDayResetAt,
-                    ),
-                )
+                UsageHistory(appContext, account.id).record(usageSample(now / 1000, next.windows))
             }
             repository.save(next)
-            if (!isHighUsage(current.fiveHourPercent, current.sevenDayPercent) &&
-                next.hasUsage && isHighUsage(next.fiveHourPercent, next.sevenDayPercent)
-            ) {
-                UsageAlertNotifier(appContext).notifyHighUsage(account, next.fiveHourPercent, next.sevenDayPercent)
+            if (!isHighUsage(current.windows) && next.hasUsage && isHighUsage(next.windows)) {
+                UsageAlertNotifier(appContext).notifyHighUsage(account, next.windows)
             }
             next
         }

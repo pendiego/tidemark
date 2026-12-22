@@ -437,10 +437,10 @@ private fun Detail(usage: AccountUsage, isRefreshing: Boolean, now: Long, onBack
     val context = LocalContext.current
     val id = usage.account.id
     var kind by rememberSaveable(id) {
-        mutableStateOf(criticalWindow(listOf(usage), now)?.window?.kind ?: WindowKind.FiveHour)
+        mutableStateOf(criticalWindow(listOf(usage), now)?.window?.kind ?: usage.windows.first().kind)
     }
     val samples = rememberSamples(usage, isRefreshing).orEmpty()
-    val window = usage.windows.first { it.kind == kind }
+    val window = usage.windows.firstOrNull { it.kind == kind } ?: usage.windows.first()
     val pace = window.pace(now)
     val prediction = when (pace) {
         is Pace.RunsOut -> stringResource(R.string.pace_runs_out, atLabel(context, pace.at, now))
@@ -458,11 +458,13 @@ private fun Detail(usage: AccountUsage, isRefreshing: Boolean, now: Long, onBack
             Spacer(Modifier.width(8.dp))
             Text(usage.account.name, style = MaterialTheme.typography.titleLarge, color = Ink)
         }
-        SegmentedSwitch(
-            options = WindowKind.entries.map { it to stringResource(it.label) },
-            selected = kind,
-            onSelect = { kind = it },
-        )
+        if (usage.windows.size > 1) {
+            SegmentedSwitch(
+                options = usage.windows.map { it.kind to stringResource(it.kind.label) },
+                selected = window.kind,
+                onSelect = { kind = it },
+            )
+        }
         Column {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
                 RollingPercent(window.percent, MaterialTheme.typography.displayMedium)
@@ -506,7 +508,12 @@ private fun Detail(usage: AccountUsage, isRefreshing: Boolean, now: Long, onBack
                 HorizontalRule()
             }
         }
-        DailyHistory(samples, now)
+        val historyKind = if (usage.windows.any { it.kind == WindowKind.SevenDay }) {
+            WindowKind.SevenDay
+        } else {
+            WindowKind.Month
+        }
+        DailyHistory(samples, now, historyKind)
     }
 }
 
@@ -520,8 +527,8 @@ private fun TideChart(
     prediction: String,
 ) {
     val curve = windowCurve(window, samples, now)
-    val start = window.resetAt - window.kind.seconds
-    val runsOut = (pace as? Pace.RunsOut)?.let { (it.at - start).toFloat() / window.kind.seconds }
+    val start = window.startAt
+    val runsOut = (pace as? Pace.RunsOut)?.let { (it.at - start).toFloat() / window.length }
     val track = SurfaceWarm
     val water = windowColor(window)
     val even = Ink2
@@ -579,7 +586,7 @@ private fun TideChart(
 @Composable
 internal fun ChartTimes(window: WindowUsage, elapsed: Float, now: Long, side: Dp = 0.dp, after: Dp = 0.dp) {
     val context = LocalContext.current
-    val start = window.resetAt - window.kind.seconds
+    val start = window.startAt
     Column {
         if (elapsed in 0.2f..0.8f) {
             Box(Modifier.fillMaxWidth().padding(end = after)) {
@@ -591,7 +598,8 @@ internal fun ChartTimes(window: WindowUsage, elapsed: Float, now: Long, side: Dp
                 )
             }
         }
-        fun endLabel(at: Long) = if (window.kind == WindowKind.SevenDay) dateLabel(context, at) else clockLabel(context, at, now)
+        fun endLabel(at: Long) =
+            if (window.kind == WindowKind.FiveHour) clockLabel(context, at, now) else dateLabel(context, at)
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth().padding(horizontal = side)) {
             Text(endLabel(start), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
             Text(endLabel(window.resetAt), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
@@ -600,12 +608,16 @@ internal fun ChartTimes(window: WindowUsage, elapsed: Float, now: Long, side: Dp
 }
 
 @Composable
-private fun DailyHistory(samples: List<UsageSample>, now: Long) {
+private fun DailyHistory(samples: List<UsageSample>, now: Long, kind: WindowKind) {
     val zone = ZoneId.systemDefault()
-    val days: List<DaySpend> = dailySpend(samples, Instant.ofEpochSecond(now).atZone(zone).toLocalDate(), zone)
+    val days: List<DaySpend> = dailySpend(samples, Instant.ofEpochSecond(now).atZone(zone).toLocalDate(), zone, kind)
     Column(modifier = Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.history_title))
-        Text(stringResource(R.string.history_helper), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
+        Text(
+            stringResource(if (kind == WindowKind.Month) R.string.history_helper_month else R.string.history_helper),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MutedInk,
+        )
         if (days.count { it.points != null } < 2) {
             Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.bodyLarge, color = MutedInk)
             return@Column
@@ -632,7 +644,7 @@ private fun DailyHistory(samples: List<UsageSample>, now: Long) {
                     size = Size(width, height),
                 )
             }
-            val y = size.height * (1f - 100f / 7f / top)
+            val y = size.height * (1f - 100f / (kind.seconds / 86_400f) / top)
             drawLine(quota, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
         }
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {

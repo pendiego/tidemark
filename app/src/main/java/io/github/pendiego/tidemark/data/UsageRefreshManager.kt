@@ -6,7 +6,6 @@ import io.github.pendiego.tidemark.Pace
 import io.github.pendiego.tidemark.R
 import io.github.pendiego.tidemark.pace
 import io.github.pendiego.tidemark.widget.UsageWidgetProvider
-import io.github.pendiego.tidemark.windows
 import kotlin.concurrent.thread
 
 class UsageRefreshManager(
@@ -121,21 +120,11 @@ class UsageRefreshManager(
 
         usageClient.fetch(token)
             .onSuccess { refreshed ->
-                UsageHistory(appContext, account.id).record(
-                    UsageSample(
-                        now / 1000,
-                        refreshed.fiveHourPercent,
-                        refreshed.sevenDayPercent,
-                        refreshed.fiveHourResetAt,
-                        refreshed.sevenDayResetAt,
-                    ),
-                )
+                UsageHistory(appContext, account.id).record(usageSample(now / 1000, refreshed.windows))
                 repository.save(refreshed)
                 repository.markRefreshedAt(now)
-                if (!isHighUsage(current.fiveHourPercent, current.sevenDayPercent) &&
-                    isHighUsage(refreshed.fiveHourPercent, refreshed.sevenDayPercent)
-                ) {
-                    usageAlertNotifier.notifyHighUsage(account, refreshed.fiveHourPercent, refreshed.sevenDayPercent)
+                if (!isHighUsage(current.windows) && isHighUsage(refreshed.windows)) {
+                    usageAlertNotifier.notifyHighUsage(account, refreshed.windows)
                 }
             }
             .onFailure { error ->

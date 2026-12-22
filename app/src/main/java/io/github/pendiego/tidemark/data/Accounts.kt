@@ -2,6 +2,7 @@ package io.github.pendiego.tidemark.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import io.github.pendiego.tidemark.WindowUsage
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -22,18 +23,14 @@ internal fun defaultAccountName(provider: Provider, taken: Collection<String>): 
     generateSequence(1) { it + 1 }.map { "${provider.title} $it" }.first { it !in taken }
 
 /** One account with the last usage the phone saw for it, whichever provider it belongs to. */
-data class AccountUsage(
+internal data class AccountUsage(
     val account: Account,
     /** Featured on the widget, Tile and complications for its provider. */
     val active: Boolean,
     val signedIn: Boolean,
     val hasUsage: Boolean,
-    val fiveHourPercent: Int,
-    val sevenDayPercent: Int,
-    /** Epoch seconds; 0 = unknown. */
-    val fiveHourResetAt: Long,
-    val sevenDayResetAt: Long,
-    /** Codex plan; blank for Claude. */
+    val windows: List<WindowUsage>,
+    /** Codex or Copilot plan; blank for the others. */
     val planType: String,
     /** Last refresh failure; blank when fine. */
     val error: String,
@@ -149,7 +146,7 @@ class AccountRegistry(context: Context) {
 }
 
 /** Every account with its stored usage; reads the keystore, so call off the main thread. */
-fun accountUsages(context: Context): List<AccountUsage> {
+internal fun accountUsages(context: Context): List<AccountUsage> {
     val registry = AccountRegistry(context)
     val accounts = registry.all()
     val activeIds = Provider.entries.mapNotNull { registry.active(it)?.id }.toSet()
@@ -164,10 +161,7 @@ fun accountUsages(context: Context): List<AccountUsage> {
                     active = active,
                     signedIn = ClaudeAccount(context, account.id).isSignedIn(),
                     hasUsage = snapshot.hasUsage,
-                    fiveHourPercent = snapshot.fiveHourPercent,
-                    sevenDayPercent = snapshot.sevenDayPercent,
-                    fiveHourResetAt = snapshot.fiveHourResetAt,
-                    sevenDayResetAt = snapshot.sevenDayResetAt,
+                    windows = snapshot.windows,
                     planType = "",
                     error = snapshot.error,
                     refreshedAt = repository.lastRefreshAt(),
@@ -181,10 +175,7 @@ fun accountUsages(context: Context): List<AccountUsage> {
                     active = active,
                     signedIn = usage.signedIn,
                     hasUsage = usage.signedIn && usage.hasUsage,
-                    fiveHourPercent = usage.fiveHourPercent,
-                    sevenDayPercent = usage.sevenDayPercent,
-                    fiveHourResetAt = usage.fiveHourResetAt,
-                    sevenDayResetAt = usage.sevenDayResetAt,
+                    windows = usage.windows,
                     planType = usage.planType,
                     error = usage.error,
                     refreshedAt = repository.lastRefreshAt(),
