@@ -94,6 +94,7 @@ import io.github.pendiego.tidemark.data.AccountUsage
 import io.github.pendiego.tidemark.data.AppLanguage
 import io.github.pendiego.tidemark.data.AppUpdater
 import io.github.pendiego.tidemark.data.ClaudeAccount
+import io.github.pendiego.tidemark.data.ClaudeUsageClient
 import io.github.pendiego.tidemark.data.CodexAccount
 import io.github.pendiego.tidemark.data.CodexApi
 import io.github.pendiego.tidemark.data.CodexRepository
@@ -207,6 +208,7 @@ private fun TidemarkApp(
     var paceAlertsEnabled by remember { mutableStateOf(settings.paceAlertsEnabled) }
     var codexLogin by remember { mutableStateOf<CodexApi.DeviceCode?>(null) }
     var codexStatus by remember { mutableStateOf("") }
+    var codexFailed by remember { mutableStateOf(false) }
     var codexJob by remember { mutableStateOf<Job?>(null) }
     var claudeStatus by remember { mutableStateOf("") }
     var claudeBusy by remember { mutableStateOf(false) }
@@ -255,6 +257,7 @@ private fun TidemarkApp(
     suspend fun connectClaude(pasted: String) {
         val target = claudeTarget
         val account = withContext(Dispatchers.IO) {
+            if (target == null) ClaudeUsageClient().fetch(pasted).getOrThrow()
             val created = target ?: registry.add(Provider.Claude)
             try {
                 ClaudeAccount(context, created.id).saveToken(pasted)
@@ -270,7 +273,7 @@ private fun TidemarkApp(
     fun submitClaudeToken() {
         val pasted = token
         claudeBusy = true
-        claudeStatus = context.getString(R.string.status_connecting)
+        claudeStatus = ""
         scope.launch {
             try {
                 connectClaude(pasted)
@@ -379,16 +382,14 @@ private fun TidemarkApp(
 
     fun startCodexLogin() {
         codexJob?.cancel()
+        codexFailed = false
+        codexStatus = ""
+        codexLogin = null
         codexJob = scope.launch {
             try {
-                codexStatus = context.getString(R.string.codex_login_requesting)
                 val code = withContext(Dispatchers.IO) { CodexApi.requestDeviceCode() }
                 codexLogin = code
-                clipboard.setText(AnnotatedString(code.userCode))
-                codexStatus = context.getString(R.string.codex_login_code_copied)
-                runCatching {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(CodexApi.VERIFICATION_URL)))
-                }
+                codexStatus = ""
                 // Codes expire after 15 minutes on the OpenAI side.
                 val deadline = System.currentTimeMillis() + 15 * 60_000L
                 var approved: CodexApi.DeviceAuthorization? = null
@@ -424,11 +425,21 @@ private fun TidemarkApp(
                 codexStatus = ""
                 throw e
             } catch (e: Exception) {
+                codexFailed = true
                 codexStatus = e.userMessage(context, R.string.codex_login_failed)
             } finally {
                 codexLogin = null
             }
         }
+    }
+
+    fun openCodexPage() {
+        val code = codexLogin ?: return
+        clipboard.setText(AnnotatedString(code.userCode))
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(CodexApi.VERIFICATION_URL)))
+        }
+        codexStatus = context.getString(R.string.codex_login_waiting)
     }
 
     fun setActive(account: Account) {
@@ -588,32 +599,14 @@ private fun TidemarkApp(
                 )
 
                 if (showClaudeSheet) {
-                    AppSheet(onDismiss = { showClaudeSheet = false }) {
-                        SheetTitle(stringResource(R.string.claude_login_title))
-                        Text(
-                            text = stringResource(R.string.claude_login_intro),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MutedInk,
-                        )
-                        OutlinedTextField(
-                            value = token,
-                            onValueChange = { token = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            label = { Text(stringResource(R.string.claude_login_token_label)) },
-                            visualTransformation = PasswordVisualTransformation(),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = appFieldColors(),
-                        )
-                        PrimaryButton(
-                            text = stringResource(R.string.claude_login_save),
-                            enabled = !claudeBusy && token.isNotBlank(),
-                            onClick = { submitClaudeToken() },
-                        )
-                        if (claudeStatus.isNotBlank()) {
-                            CenteredNote(claudeStatus)
-                        }
-                    }
+                    ClaudeSheet(
+                        token = token,
+                        onTokenChange = { token = it.filterNot(Char::isWhitespace) },
+                        busy = claudeBusy,
+                        error = claudeStatus,
+                        onSubmit = { submitClaudeToken() },
+                        onDismiss = { showClaudeSheet = false },
+                    )
                 }
 
                 confirmRemove?.let { account ->
@@ -672,66 +665,17 @@ private fun TidemarkApp(
                 }
 
                 if (showCodexSheet) {
-                    AppSheet(
+                    CodexSheet(
+                        code = codexLogin?.userCode,
+                        status = codexStatus,
+                        failed = codexFailed,
+                        onOpen = { openCodexPage() },
+                        onRetry = { startCodexLogin() },
                         onDismiss = {
                             showCodexSheet = false
                             codexJob?.cancel()
                         },
-                    ) {
-                        SheetTitle(stringResource(R.string.codex_login_title))
-                        Text(
-                            text = stringResource(R.string.codex_login_intro),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MutedInk,
-                        )
-                        val login = codexLogin
-                        if (login == null) {
-                            CenteredNote(codexStatus.ifBlank { stringResource(R.string.codex_login_requesting) })
-                        } else {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(SurfaceWarm)
-                                    .padding(20.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Text(text = stringResource(R.string.codex_login_device_code), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
-                                Text(
-                                    text = login.userCode,
-                                    style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Monospace, letterSpacing = 1.sp),
-                                    color = Ink,
-                                )
-                                Row {
-                                    TextAction(
-                                        text = stringResource(R.string.codex_login_copy_code),
-                                        onClick = { clipboard.setText(AnnotatedString(login.userCode)) },
-                                    )
-                                    TextAction(
-                                        text = stringResource(R.string.codex_login_open_page),
-                                        onClick = {
-                                            runCatching {
-                                                context.startActivity(
-                                                    Intent(Intent.ACTION_VIEW, Uri.parse(CodexApi.VERIFICATION_URL)),
-                                                )
-                                            }
-                                        },
-                                    )
-                                }
-                            }
-                        }
-                        if (codexStatus.isNotBlank()) {
-                            CenteredNote(codexStatus)
-                        }
-                        SecondaryButton(
-                            text = stringResource(R.string.codex_login_cancel),
-                            onClick = {
-                                codexJob?.cancel()
-                                showCodexSheet = false
-                            },
-                        )
-                    }
+                    )
                 }
             }
         }
@@ -836,7 +780,7 @@ private fun BottomNav(
 }
 
 @Composable
-private fun appFieldColors() = OutlinedTextFieldDefaults.colors(
+internal fun appFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedContainerColor = SurfaceCream,
     unfocusedContainerColor = SurfaceCream,
     focusedBorderColor = Accent,

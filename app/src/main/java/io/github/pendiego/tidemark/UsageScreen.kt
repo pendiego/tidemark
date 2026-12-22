@@ -319,7 +319,7 @@ private fun AccountBlock(
 }
 
 @Composable
-private fun ErrorText(error: String) {
+internal fun ErrorText(error: String) {
     Text(
         text = error,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

@@ -58,21 +58,27 @@
     <string name="language_system">Sistema</string>
 
     <string name="claude_login_title">Conectar Claude</string>
-    <string name="claude_login_intro">No computador, rode claude setup-token e cole aqui o token gerado. Ele fica só neste telefone e nunca é enviado ao relógio.</string>
+    <string name="claude_step_1">Com o Claude Code instalado, rode no terminal do computador:</string>
+    <string name="claude_step_2">Aprove no navegador. O token aparece no terminal.</string>
+    <string name="claude_step_3">Traga o token para o celular (a área de transferência compartilhada ajuda) e cole aqui.</string>
     <string name="claude_login_token_label">Token OAuth</string>
-    <string name="claude_login_save">Salvar no telefone</string>
-    <string name="claude_login_failed">Não foi possível entrar no Claude.</string>
+    <string name="claude_login_paste">Colar</string>
+    <string name="claude_login_connect">Conectar</string>
+    <string name="claude_login_private">O token fica só neste telefone. O relógio nunca recebe.</string>
+    <string name="claude_login_failed">Não foi possível entrar no Claude. Confira a internet e tente de novo.</string>
 
     <string name="codex_login_title">Conectar Codex</string>
-    <string name="codex_login_intro">Autorize este telefone na página da OpenAI com o código abaixo. O relógio recebe apenas os dados de uso.</string>
+    <string name="codex_step_1">Este é o seu código:</string>
+    <string name="codex_step_2">Abra a página da OpenAI, entre na sua conta e cole o código.</string>
+    <string name="codex_step_3">Volte para cá. A conexão termina sozinha.</string>
     <string name="codex_login_requesting">Solicitando código de acesso…</string>
-    <string name="codex_login_device_code">Código do dispositivo</string>
-    <string name="codex_login_copy_code">Copiar código</string>
-    <string name="codex_login_open_page">Abrir página</string>
+    <string name="codex_login_open">Copiar código e abrir página</string>
+    <string name="codex_login_waiting">Esperando sua aprovação…</string>
+    <string name="codex_login_retry">Tentar de novo</string>
+    <string name="codex_login_help">A página recusou o código? Ative o login por código de dispositivo em Segurança, nas configurações do ChatGPT.</string>
     <string name="codex_login_cancel">Cancelar</string>
-    <string name="codex_login_code_copied">Código copiado. Aprove na página da OpenAI e volte a este app.</string>
     <string name="codex_login_code_expired">Código expirado. Tente de novo.</string>
-    <string name="codex_login_failed">Não foi possível entrar no Codex.</string>
+    <string name="codex_login_failed">Não foi possível entrar no Codex. Confira a internet e tente de novo.</string>
 
     <string name="renewal_awaiting">Aguardando renovação</string>
     <string name="renewal_unknown">Horário de renovação indisponível</string>
@@ -107,6 +113,8 @@
     <string name="hero_early">%1$s antes de renovar</string>
     <string name="hero_high">Perto do limite</string>
     <string name="connect_body">Acompanhe os dois limites aqui.</string>
+    <string name="connect_claude_body">Tenha o computador por perto: o token sai de lá.</string>
+    <string name="connect_codex_body">Entre com sua conta ChatGPT, direto no celular.</string>
     <string name="overview_runs_out">%1$s acaba antes de renovar</string>
     <string name="usage_used">usado</string>
     <string name="resets_today">Renova às %1$s</string>
