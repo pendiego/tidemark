@@ -49,7 +49,6 @@ const kindLabel = w => S[w.kind === '5h' ? 'window_5h' : 'window_7d'];
 const [ACCENT, DARK, DANGER] = [['var(--accent)', 'var(--on-accent)'], ['var(--ink2)', 'var(--cream)'], ['var(--danger)', 'var(--cream)']];
 const water = w => w.percent >= HIGH ? DANGER : w.kind === '5h' ? ACCENT : DARK;
 
-/* Phone pieces, in dp: the screen is 384 wide and CSS scales it. */
 const header = refresh => `<div class="bar"><span class="brand">${icon('mark')}tidemark</span>${refresh ? `<span class="round">${icon('refresh', 'line')}</span>` : ''}</div>`;
 const nav = on => `<div class="nav" style="--i:${on}"><span class="slide"></span>${['usage', 'accounts', 'settings'].map((tab, i) =>
   `<span class="${i === on ? 'on' : ''}">${i ? icon(tab, 'line') : '<svg class="i tank-icon" viewBox="0 0 24 24"><g clip-path="url(#tank-clip)"><path transform="translate(4 1)"/></g><rect x="4" y="1" width="16" height="22" rx="5"/></svg>'}${S[`nav_${tab}`]}</span>`).join('')}</div><span class="handle"></span>`;
@@ -304,17 +303,17 @@ const demos = {
   connect(root) {
     const phone = root.querySelector('.screen');
     const cards = [['claude', 'Claude'], ['codex', 'Codex'], ['opencode', 'OpenCode Go'], ['copilot', 'Copilot']];
-    phone.innerHTML = `<svg class="sea" viewBox="0 0 384 796" aria-hidden="true"><path/></svg>${header(false)}<div class="stack connect"><div class="ask"><h3>${S.onboarding_connect_title}</h3><p class="t16">${S.onboarding_connect_body}</p></div>
+    phone.innerHTML = `<svg class="sea" viewBox="0 0 384 853" aria-hidden="true"><path/></svg>${header(false)}<div class="stack connect"><div class="ask"><h3>${S.onboarding_connect_title}</h3><p class="t16">${S.onboarding_connect_body}</p></div>
 ${cards.map(([id, name], i) => `<div class="card arrive" style="--d:${60 * i}ms">${icon(id, id)}<span><b class="t16">${fmt('accounts_connect', name)}</b><span class="t14">${S[`connect_${id}_body`]}</span></span>${icon('go', 'line go')}</div>`).join('')}
 <div class="lock arrive" style="--d:240ms">${icon('lock', 'line')}<span><b class="t16">${S.accounts_privacy_title}</b><span class="t14">${S.accounts_privacy_body}</span></span></div></div><span class="ghost">${S.onboarding_skip}</span><span class="handle"></span>`;
     const v = { rise: 1, swell: 0, phase: 0, level: .35 }, path = phone.querySelector('path');
-    const to = motion(v, () => path.setAttribute('d', waterPath(384, 796, .12 + v.level, v, { rest: 4, swell: 6, length: 240 })), calm);
+    const to = motion(v, () => path.setAttribute('d', waterPath(384, 853, .12 + v.level, v, { rest: 4, swell: 6, length: 240 })), calm);
     to('level', .35, 0);
     seen(phone, () => { to('level', 0, 900); surge(to, v, calm); root.classList.add('seen'); });
   },
 };
 
-const fit = new ResizeObserver(entries => entries.forEach(({ target, contentRect }) => target.firstElementChild.style.setProperty('--k', contentRect.width / 384)));
+const fit = new ResizeObserver(entries => entries.forEach(({ target, contentRect }) => target.firstElementChild.style.setProperty('--k', contentRect.width * 1080 / 1180 / 384)));
 document.documentElement.classList.add('js');
 document.querySelectorAll('[data-demo]').forEach(root => {
   const phone = root.querySelector('.phone');
