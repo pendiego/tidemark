@@ -201,8 +201,10 @@ private fun OverviewList(
                     color = MutedInk,
                 )
             }
-            Provider.entries.filter { provider -> accounts.none { it.account.provider == provider } }.forEach { provider ->
-                ConnectCard(provider, onClick = { onConnect(provider) }, modifier = Modifier.padding(horizontal = 24.dp))
+            if (accounts.size == 1) {
+                Provider.entries.filter { provider -> accounts.none { it.account.provider == provider } }.forEach { provider ->
+                    ConnectCard(provider, onClick = { onConnect(provider) }, modifier = Modifier.padding(horizontal = 24.dp))
+                }
             }
         }
     }
@@ -222,12 +224,12 @@ internal fun ConnectCard(provider: Provider, onClick: () -> Unit, modifier: Modi
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    stringResource(if (provider == Provider.Claude) R.string.accounts_connect_claude else R.string.accounts_connect_codex),
+                    stringResource(R.string.accounts_connect, provider.title),
                     style = MaterialTheme.typography.titleMedium,
                     color = Ink,
                 )
                 Text(
-                    stringResource(if (provider == Provider.Claude) R.string.connect_claude_body else R.string.connect_codex_body),
+                    stringResource(provider.connectBody),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MutedInk,
                 )

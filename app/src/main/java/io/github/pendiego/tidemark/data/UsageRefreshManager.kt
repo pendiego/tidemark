@@ -63,6 +63,7 @@ class UsageRefreshManager(
                 CodexAccount(appContext, account.id).signOut()
                 CodexRepository(appContext, account.id).clear()
             }
+            Provider.OpenCode -> ProviderRefresher(appContext, account).signOut()
         }
         UsageHistory(appContext, account.id).clear()
         registry.remove(account.id)
@@ -82,6 +83,7 @@ class UsageRefreshManager(
                         when (account.provider) {
                             Provider.Claude -> refreshClaude(account, force)
                             Provider.Codex -> CodexRefresher(appContext, account).refreshIfStale(force)
+                            Provider.OpenCode -> ProviderRefresher(appContext, account).refreshIfStale(force)
                         }
                     }
                 }

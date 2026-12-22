@@ -8,9 +8,6 @@ import io.github.pendiego.tidemark.R
 import io.github.pendiego.tidemark.WindowKind
 import io.github.pendiego.tidemark.WindowUsage
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
 
 data class CodexUsage(
     val signedIn: Boolean,
@@ -186,7 +183,6 @@ object CodexApi {
     private const val ISSUER = "https://auth.openai.com"
     private const val CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"
     private const val USAGE_URL = "https://chatgpt.com/backend-api/wham/usage"
-    private const val USER_AGENT = "tidemark"
     const val VERIFICATION_URL = "$ISSUER/codex/device"
 
     data class DeviceCode(val deviceAuthId: String, val userCode: String, val intervalSeconds: Long)
@@ -195,10 +191,12 @@ object CodexApi {
 
     data class Tokens(val accessToken: String, val refreshToken: String, val accountId: String, val expiresAtMs: Long)
 
-    private class Response(val code: Int, val body: String)
-
     fun requestDeviceCode(): DeviceCode {
-        val res = post("$ISSUER/api/accounts/deviceauth/usercode", "application/json", JSONObject().put("client_id", CLIENT_ID).toString())
+        val res = httpPost(
+            "$ISSUER/api/accounts/deviceauth/usercode",
+            "application/json",
+            JSONObject().put("client_id", CLIENT_ID).toString(),
+        )
         if (res.code != 200) throw UserMessageException(R.string.error_codex_signin_unavailable, res.code)
         val o = JSONObject(res.body)
         return DeviceCode(
@@ -211,7 +209,7 @@ object CodexApi {
     /** Null while the user has not approved the code yet. */
     fun pollDeviceCode(code: DeviceCode): DeviceAuthorization? {
         val body = JSONObject().put("device_auth_id", code.deviceAuthId).put("user_code", code.userCode).toString()
-        val res = post("$ISSUER/api/accounts/deviceauth/token", "application/json", body)
+        val res = httpPost("$ISSUER/api/accounts/deviceauth/token", "application/json", body)
         if (res.code == 403 || res.code == 404) return null
         if (res.code != 200) throw UserMessageException(R.string.error_codex_signin_failed, res.code)
         val o = JSONObject(res.body)
@@ -235,14 +233,11 @@ object CodexApi {
 
     /** Null when the access token was rejected (HTTP 401). */
     fun fetchUsage(accessToken: String, accountId: String): CodexUsage? {
-        val connection = (URL(USAGE_URL).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15_000
-            readTimeout = 15_000
-            setRequestProperty("Authorization", "Bearer $accessToken")
-            setRequestProperty("ChatGPT-Account-Id", accountId)
-            setRequestProperty("User-Agent", USER_AGENT)
-        }
-        val res = connection.readResponse()
+        val res = httpGet(
+            USAGE_URL,
+            "Authorization" to "Bearer $accessToken",
+            "ChatGPT-Account-Id" to accountId,
+        )
         if (res.code == 401) return null
         if (res.code != 200) throw UserMessageException(R.string.error_codex_usage_unavailable, res.code)
         return parseUsage(JSONObject(res.body))
@@ -279,8 +274,7 @@ object CodexApi {
     private fun JSONObject?.percent(): Int = (this?.optDouble("used_percent", 0.0) ?: 0.0).toInt().coerceIn(0, 100)
 
     private fun tokenRequest(vararg params: Pair<String, String>): Tokens {
-        val form = params.joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, "UTF-8")}" }
-        val res = post("$ISSUER/oauth/token", "application/x-www-form-urlencoded", form)
+        val res = httpPost("$ISSUER/oauth/token", "application/x-www-form-urlencoded", formBody(*params))
         if (res.code == 400 || res.code == 401) {
             throw CodexAuthException(R.string.error_codex_signin_expired, signInRequired = true)
         }
@@ -303,27 +297,6 @@ object CodexApi {
         val part = jwt.split('.')[1]
         JSONObject(String(Base64.decode(part, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP), Charsets.UTF_8))
     }.getOrNull()
-
-    private fun post(url: String, contentType: String, body: String): Response {
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            connectTimeout = 15_000
-            readTimeout = 15_000
-            doOutput = true
-            setRequestProperty("Content-Type", contentType)
-            setRequestProperty("User-Agent", USER_AGENT)
-        }
-        connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-        return connection.readResponse()
-    }
-
-    private fun HttpURLConnection.readResponse(): Response = try {
-        val code = responseCode
-        val stream = if (code in 200..299) inputStream else errorStream
-        Response(code, stream?.bufferedReader()?.use { it.readText() }.orEmpty())
-    } finally {
-        disconnect()
-    }
 }
 
 /** Refreshes the Codex usage of one account; the caller publishes to the widget and the watch. */

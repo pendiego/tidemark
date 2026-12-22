@@ -471,17 +471,20 @@ internal fun Onboarding(
             ) {
                 if (step == Step.Connect) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp)
+                            .then(if (compact) Modifier else Modifier.verticalScroll(rememberScrollState())),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Provider.entries.forEachIndexed { index, provider ->
                             ConnectCard(
                                 provider = provider,
                                 onClick = { onConnect(provider) },
-                                modifier = Modifier.arrive(if (index == 0) 0 else 60, 12.dp, 300),
+                                modifier = Modifier.arrive(60 * index, 12.dp, 300),
                             )
                         }
-                        Box(Modifier.arrive(100, 0.dp, 300)) {
+                        Box(Modifier.arrive(60 * Provider.entries.size, 0.dp, 300)) {
                             PrivacyNote()
                         }
                     }

@@ -9,6 +9,7 @@ import org.json.JSONObject
 enum class Provider(val id: String, val title: String) {
     Claude("claude", "Claude"),
     Codex("codex", "Codex"),
+    OpenCode("opencode", "OpenCode Go"),
 }
 
 data class Account(val id: String, val provider: Provider, val name: String) {
@@ -205,6 +206,23 @@ internal fun accountUsages(context: Context): List<AccountUsage> {
                     hasUsage = usage.signedIn && usage.hasUsage,
                     windows = usage.windows,
                     planType = usage.planType,
+                    error = usage.error,
+                    refreshedAt = repository.lastRefreshAt(),
+                )
+            }
+            Provider.OpenCode -> {
+                val vault = providerVault(context, account)
+                val repository = ProviderUsageRepository(context, account.id)
+                val usage = repository.read()
+                val signedIn = vault.hasReadableToken()
+                AccountUsage(
+                    account = account,
+                    slotted = slotted,
+                    active = active,
+                    signedIn = signedIn,
+                    hasUsage = signedIn && usage.windows.isNotEmpty(),
+                    windows = usage.windows,
+                    planType = usage.plan,
                     error = usage.error,
                     refreshedAt = repository.lastRefreshAt(),
                 )

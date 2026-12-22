@@ -22,8 +22,9 @@
     <string name="accounts_claude_no_token">Claude Code · nenhum token salvo neste telefone</string>
     <string name="accounts_codex_plan">ChatGPT %1$s</string>
     <string name="accounts_codex_disconnected">ChatGPT · conecte sua conta para acompanhar o uso</string>
-    <string name="accounts_connect_claude">Conectar Claude</string>
-    <string name="accounts_connect_codex">Conectar Codex</string>
+    <string name="accounts_connect">Conectar %1$s</string>
+    <string name="accounts_opencode_key_saved">OpenCode Go · chave salva neste telefone</string>
+    <string name="accounts_opencode_no_key">OpenCode Go · nenhuma chave salva neste telefone</string>
     <string name="accounts_reconnect">Reconectar</string>
     <string name="accounts_rename">Renomear</string>
     <string name="accounts_rename_title">Nome da conta</string>
@@ -38,6 +39,7 @@
     <string name="accounts_keep_connected">Manter conectado</string>
     <string name="accounts_disconnect_claude_body">O token salvo neste telefone será apagado e o uso deixa de ser atualizado.</string>
     <string name="accounts_disconnect_codex_body">O uso do Codex deixa de aparecer no telefone e no relógio. Sua conta ChatGPT continua ativa em outros lugares.</string>
+    <string name="accounts_disconnect_opencode_body">A chave salva neste telefone será apagada e o uso deixa de ser atualizado. Para revogar a chave, use o OpenCode Console.</string>
 
     <string name="settings_title">Ajustes</string>
     <string name="settings_language_section">Idioma</string>
@@ -57,17 +59,21 @@
 
     <string name="language_system">Sistema</string>
 
-    <string name="claude_login_title">Conectar Claude</string>
     <string name="claude_step_1">Com o Claude Code instalado, rode no terminal do computador:</string>
     <string name="claude_step_2">Aprove no navegador. O token aparece no terminal.</string>
     <string name="claude_step_3">Traga o token para o celular (a área de transferência compartilhada ajuda) e cole aqui.</string>
     <string name="claude_login_token_label">Token OAuth</string>
-    <string name="claude_login_paste">Colar</string>
-    <string name="claude_login_connect">Conectar</string>
-    <string name="claude_login_private">O token fica só neste telefone. O relógio nunca recebe.</string>
-    <string name="claude_login_failed">Não foi possível entrar no Claude. Confira a internet e tente de novo.</string>
+    <string name="login_paste">Colar</string>
+    <string name="login_connect">Conectar</string>
+    <string name="login_private">Fica só neste telefone. O relógio nunca recebe.</string>
+    <string name="login_failed">Não foi possível entrar no %1$s. Confira a internet e tente de novo.</string>
 
-    <string name="codex_login_title">Conectar Codex</string>
+    <string name="opencode_step_1">Abra o OpenCode Console e escolha o workspace da sua assinatura Go.</string>
+    <string name="opencode_open_console">Abrir o Console</string>
+    <string name="opencode_step_2">No menu da conta, abra API keys e crie uma chave. As permissões padrão bastam.</string>
+    <string name="opencode_step_3">Copie a chave e cole aqui.</string>
+    <string name="opencode_token_label">Chave de API</string>
+
     <string name="codex_step_1">Este é o seu código:</string>
     <string name="codex_step_2">Abra a página da OpenAI, entre na sua conta e cole o código.</string>
     <string name="codex_step_3">Volte para cá. A conexão termina sozinha.</string>
@@ -78,7 +84,6 @@
     <string name="codex_login_help">A página recusou o código? Ative o login por código de dispositivo em Segurança, nas configurações do ChatGPT.</string>
     <string name="codex_login_cancel">Cancelar</string>
     <string name="codex_login_code_expired">Código expirado. Tente de novo.</string>
-    <string name="codex_login_failed">Não foi possível entrar no Codex. Confira a internet e tente de novo.</string>
 
     <string name="renewal_awaiting">Aguardando renovação</string>
     <string name="renewal_unknown">Horário de renovação indisponível</string>
@@ -110,12 +115,16 @@
     <string name="error_codex_usage_unavailable">Uso do Codex indisponível (HTTP %1$d).</string>
     <string name="error_codex_rejected">O Codex recusou o login renovado.</string>
     <string name="error_codex_refresh_failed">Falha ao atualizar o uso do Codex.</string>
+    <string name="error_opencode_key">Chave recusada pelo OpenCode.</string>
+    <string name="error_opencode_plan">Esta chave não tem uma assinatura Go ativa.</string>
+    <string name="error_opencode_usage">Uso do OpenCode Go indisponível (HTTP %1$d).</string>
 
     <string name="hero_runs_out">Acaba %1$s</string>
     <string name="hero_early">%1$s antes de renovar</string>
     <string name="hero_high">Perto do limite</string>
     <string name="connect_claude_body">Tenha o computador por perto: o token sai de lá.</string>
     <string name="connect_codex_body">Entre com sua conta ChatGPT, direto no celular.</string>
+    <string name="connect_opencode_body">Cole uma chave de API do OpenCode Console.</string>
     <string name="overview_runs_out">%1$s acaba antes de renovar</string>
     <string name="usage_used">usado</string>
     <string name="resets_today">Renova às %1$s</string>
@@ -181,7 +190,7 @@
     <string name="tide_demo">Nível de uso de exemplo</string>
     <string name="tide_start">Ver a minha maré</string>
     <string name="onboarding_connect_title">Qual você usa?</string>
-    <string name="onboarding_connect_body">Comece por um. Dá para conectar o outro depois.</string>
+    <string name="onboarding_connect_body">Comece por um. Dá para conectar os outros depois.</string>
     <string name="onboarding_skip">Agora não</string>
     <string name="onboarding_ready_title">Pronto! Esta é a sua maré</string>
     <string name="onboarding_connected_title">Conta conectada</string>

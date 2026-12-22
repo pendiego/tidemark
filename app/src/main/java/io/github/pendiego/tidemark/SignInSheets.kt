@@ -1,5 +1,7 @@
 package io.github.pendiego.tidemark
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,7 +22,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import io.github.pendiego.tidemark.data.Provider
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -61,7 +65,35 @@ private fun CodeBox(text: String, style: TextStyle) {
 }
 
 @Composable
-internal fun ClaudeSheet(
+private fun TokenField(
+    label: String,
+    token: String,
+    onTokenChange: (String) -> Unit,
+) {
+    val clipboard = LocalClipboardManager.current
+    OutlinedTextField(
+        value = token,
+        onValueChange = onTokenChange,
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        label = { Text(label) },
+        visualTransformation = PasswordVisualTransformation(),
+        shape = RoundedCornerShape(12.dp),
+        colors = appFieldColors(),
+        trailingIcon = {
+            TextAction(
+                text = stringResource(R.string.login_paste),
+                onClick = {
+                    clipboard.getText()?.text?.takeIf { it.isNotEmpty() }?.let(onTokenChange)
+                },
+            )
+        },
+    )
+}
+
+@Composable
+internal fun TokenSheet(
+    provider: Provider,
     token: String,
     onTokenChange: (String) -> Unit,
     busy: Boolean,
@@ -69,42 +101,44 @@ internal fun ClaudeSheet(
     onSubmit: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val context = LocalContext.current
     AppSheet(onDismiss = onDismiss) {
-        SheetTitle(stringResource(R.string.claude_login_title))
-        GuideStep(1, stringResource(R.string.claude_step_1)) {
-            CodeBox("claude setup-token", MaterialTheme.typography.bodyLarge)
-        }
-        GuideStep(2, stringResource(R.string.claude_step_2))
-        GuideStep(3, stringResource(R.string.claude_step_3)) {
-            OutlinedTextField(
-                value = token,
-                onValueChange = onTokenChange,
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                label = { Text(stringResource(R.string.claude_login_token_label)) },
-                visualTransformation = PasswordVisualTransformation(),
-                shape = RoundedCornerShape(12.dp),
-                colors = appFieldColors(),
-                trailingIcon = {
-                    val clipboard = LocalClipboardManager.current
-                    TextAction(
-                        text = stringResource(R.string.claude_login_paste),
-                        onClick = {
-                            clipboard.getText()?.text?.takeIf { it.isNotEmpty() }?.let(onTokenChange)
-                        },
-                    )
-                },
-            )
+        SheetTitle(stringResource(R.string.accounts_connect, provider.title))
+        if (provider == Provider.OpenCode) {
+            GuideStep(1, stringResource(R.string.opencode_step_1)) {
+                TextAction(
+                    text = stringResource(R.string.opencode_open_console),
+                    onClick = {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(OPENCODE_CONSOLE_URL)))
+                        }
+                    },
+                )
+            }
+            GuideStep(2, stringResource(R.string.opencode_step_2))
+            GuideStep(3, stringResource(R.string.opencode_step_3)) {
+                TokenField(stringResource(R.string.opencode_token_label), token, onTokenChange)
+            }
+        } else {
+            GuideStep(1, stringResource(R.string.claude_step_1)) {
+                CodeBox("claude setup-token", MaterialTheme.typography.bodyLarge)
+            }
+            GuideStep(2, stringResource(R.string.claude_step_2))
+            GuideStep(3, stringResource(R.string.claude_step_3)) {
+                TokenField(stringResource(R.string.claude_login_token_label), token, onTokenChange)
+            }
         }
         PrimaryButton(
-            text = stringResource(if (busy) R.string.status_connecting else R.string.claude_login_connect),
+            text = stringResource(if (busy) R.string.status_connecting else R.string.login_connect),
             enabled = !busy && token.isNotBlank(),
             onClick = onSubmit,
         )
         if (error.isNotBlank()) ErrorText(error)
-        CenteredNote(stringResource(R.string.claude_login_private))
+        CenteredNote(stringResource(R.string.login_private))
     }
 }
+
+private const val OPENCODE_CONSOLE_URL = "https://opencode.ai/console"
 
 @Composable
 internal fun CodexSheet(
@@ -116,7 +150,7 @@ internal fun CodexSheet(
     onDismiss: () -> Unit,
 ) {
     AppSheet(onDismiss = onDismiss) {
-        SheetTitle(stringResource(R.string.codex_login_title))
+        SheetTitle(stringResource(R.string.accounts_connect, Provider.Codex.title))
         if (code != null) {
             GuideStep(1, stringResource(R.string.codex_step_1)) {
                 CodeBox(code, MaterialTheme.typography.headlineSmall)

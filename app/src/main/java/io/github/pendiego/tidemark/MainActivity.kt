@@ -97,7 +97,9 @@ import io.github.pendiego.tidemark.data.CodexAccount
 import io.github.pendiego.tidemark.data.CodexApi
 import io.github.pendiego.tidemark.data.CodexRepository
 import io.github.pendiego.tidemark.data.MAX_ACCOUNT_NAME
+import io.github.pendiego.tidemark.data.OpenCodeApi
 import io.github.pendiego.tidemark.data.Provider
+import io.github.pendiego.tidemark.data.ProviderUsageRepository
 import io.github.pendiego.tidemark.data.UsageRefreshManager
 import io.github.pendiego.tidemark.data.UsageRefreshScheduler
 import io.github.pendiego.tidemark.data.UsageRepository
@@ -106,6 +108,7 @@ import io.github.pendiego.tidemark.data.UsageSettings
 import io.github.pendiego.tidemark.data.UserMessageException
 import io.github.pendiego.tidemark.data.WearSyncRepository
 import io.github.pendiego.tidemark.data.accountUsages
+import io.github.pendiego.tidemark.data.providerVault
 import io.github.pendiego.tidemark.data.userMessage
 import io.github.pendiego.tidemark.widget.UsageWidgetProvider
 import kotlinx.coroutines.CancellationException
@@ -183,9 +186,9 @@ private fun TidemarkApp(
     var tab by rememberSaveable { mutableStateOf(if (openSettings) PhoneTab.Settings else PhoneTab.Usage) }
     var onboarding by rememberSaveable { mutableStateOf(initialAccounts.isEmpty() && !openSettings) }
     var detailId by rememberSaveable { mutableStateOf<String?>(null) }
-    var showClaudeSheet by remember { mutableStateOf(false) }
+    var tokenProvider by remember { mutableStateOf<Provider?>(null) }
     var showCodexSheet by remember { mutableStateOf(false) }
-    var claudeTarget by remember { mutableStateOf<Account?>(null) }
+    var tokenTarget by remember { mutableStateOf<Account?>(null) }
     var codexTarget by remember { mutableStateOf<Account?>(null) }
     var renaming by remember { mutableStateOf<Account?>(null) }
     var renameText by remember { mutableStateOf("") }
@@ -209,8 +212,8 @@ private fun TidemarkApp(
     var codexStatus by remember { mutableStateOf("") }
     var codexFailed by remember { mutableStateOf(false) }
     var codexJob by remember { mutableStateOf<Job?>(null) }
-    var claudeStatus by remember { mutableStateOf("") }
-    var claudeBusy by remember { mutableStateOf(false) }
+    var tokenStatus by remember { mutableStateOf("") }
+    var tokenBusy by remember { mutableStateOf(false) }
     val resetWatcher = remember { UsageResetWatcher(context) }
     var renewalAlertsEnabled by remember { mutableStateOf(resetWatcher.isEnabled()) }
     var renewalOnTime by remember { mutableStateOf(resetWatcher.canAlertOnTime()) }
@@ -253,13 +256,23 @@ private fun TidemarkApp(
     }
 
     // A new account is created only when reconnecting nothing; a failure rolls that half-made account back.
-    suspend fun connectClaude(pasted: String) {
-        val target = claudeTarget
+    suspend fun connectToken(provider: Provider, pasted: String) {
+        val target = tokenTarget
         val account = withContext(Dispatchers.IO) {
-            if (target == null) ClaudeUsageClient().fetch(pasted).getOrThrow()
-            val created = target ?: registry.add(Provider.Claude)
+            if (target == null) {
+                when (provider) {
+                    Provider.Claude -> ClaudeUsageClient().fetch(pasted).getOrThrow()
+                    Provider.OpenCode -> OpenCodeApi.fetchUsage(pasted)
+                    else -> error("Unsupported provider ${provider.id}")
+                }
+            }
+            val created = target ?: registry.add(provider)
             try {
-                ClaudeAccount(context, created.id).saveToken(pasted)
+                when (provider) {
+                    Provider.Claude -> ClaudeAccount(context, created.id).saveToken(pasted)
+                    Provider.OpenCode -> providerVault(context, created).saveToken(pasted)
+                    else -> error("Unsupported provider ${provider.id}")
+                }
             } catch (e: Exception) {
                 if (target == null) refreshManager.remove(created)
                 throw e
@@ -269,22 +282,23 @@ private fun TidemarkApp(
         afterConnect(account)
     }
 
-    fun submitClaudeToken() {
+    fun submitToken() {
+        val provider = tokenProvider ?: return
         val pasted = token
-        claudeBusy = true
-        claudeStatus = ""
+        tokenBusy = true
+        tokenStatus = ""
         scope.launch {
             try {
-                connectClaude(pasted)
+                connectToken(provider, pasted)
                 token = ""
-                claudeStatus = ""
-                showClaudeSheet = false
+                tokenStatus = ""
+                tokenProvider = null
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                claudeStatus = e.userMessage(context, R.string.claude_login_failed)
+                tokenStatus = e.userMessage(context, R.string.login_failed, provider.title)
             } finally {
-                claudeBusy = false
+                tokenBusy = false
             }
         }
     }
@@ -367,15 +381,20 @@ private fun TidemarkApp(
         val codexRepositories = accounts
             .filter { it.account.provider == Provider.Codex }
             .map { CodexRepository(context, it.account.id) }
+        val providerRepositories = accounts
+            .filter { it.account.provider == Provider.OpenCode }
+            .map { ProviderUsageRepository(context, it.account.id) }
         registry.registerListener(listener)
         settings.registerListener(listener)
         usageRepositories.forEach { it.registerListener(listener) }
         codexRepositories.forEach { it.registerListener(listener) }
+        providerRepositories.forEach { it.registerListener(listener) }
         onDispose {
             registry.unregisterListener(listener)
             settings.unregisterListener(listener)
             usageRepositories.forEach { it.unregisterListener(listener) }
             codexRepositories.forEach { it.unregisterListener(listener) }
+            providerRepositories.forEach { it.unregisterListener(listener) }
         }
     }
 
@@ -425,7 +444,7 @@ private fun TidemarkApp(
                 throw e
             } catch (e: Exception) {
                 codexFailed = true
-                codexStatus = e.userMessage(context, R.string.codex_login_failed)
+                codexStatus = e.userMessage(context, R.string.login_failed, Provider.Codex.title)
             } finally {
                 codexLogin = null
             }
@@ -449,15 +468,18 @@ private fun TidemarkApp(
     }
 
     fun openSignIn(provider: Provider, target: Account?) {
-        if (provider == Provider.Claude) {
-            claudeTarget = target
-            token = ""
-            claudeStatus = ""
-            showClaudeSheet = true
-        } else {
-            codexTarget = target
-            showCodexSheet = true
-            startCodexLogin()
+        when (provider) {
+            Provider.Claude, Provider.OpenCode -> {
+                tokenTarget = target
+                token = ""
+                tokenStatus = ""
+                tokenProvider = provider
+            }
+            Provider.Codex -> {
+                codexTarget = target
+                showCodexSheet = true
+                startCodexLogin()
+            }
         }
     }
 
@@ -485,7 +507,7 @@ private fun TidemarkApp(
         }
     }
     val reconnect: (Account) -> Unit = { openSignIn(it.provider, it) }
-    val connected = accounts.firstOrNull { it.signedIn }.takeIf { !showClaudeSheet && !showCodexSheet }
+    val connected = accounts.firstOrNull { it.signedIn }.takeIf { tokenProvider == null && !showCodexSheet }
     val askAlerts = renewalAlertsEnabled &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -623,14 +645,15 @@ private fun TidemarkApp(
                 }
             }
 
-            if (showClaudeSheet) {
-                    ClaudeSheet(
+            tokenProvider?.let { provider ->
+                    TokenSheet(
+                        provider = provider,
                         token = token,
                         onTokenChange = { token = it.filterNot(Char::isWhitespace) },
-                        busy = claudeBusy,
-                        error = claudeStatus,
-                        onSubmit = { submitClaudeToken() },
-                        onDismiss = { showClaudeSheet = false },
+                        busy = tokenBusy,
+                        error = tokenStatus,
+                        onSubmit = { submitToken() },
+                        onDismiss = { tokenProvider = null },
                     )
                 }
 
@@ -638,13 +661,7 @@ private fun TidemarkApp(
                     AppSheet(onDismiss = { confirmRemove = null }) {
                         SheetTitle(stringResource(R.string.accounts_disconnect_title, account.name))
                         Text(
-                            text = stringResource(
-                                if (account.provider == Provider.Claude) {
-                                    R.string.accounts_disconnect_claude_body
-                                } else {
-                                    R.string.accounts_disconnect_codex_body
-                                },
-                            ),
+                            text = stringResource(account.provider.disconnectBody),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MutedInk,
                         )

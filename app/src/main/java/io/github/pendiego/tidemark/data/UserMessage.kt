@@ -8,5 +8,6 @@ import java.io.IOException
 open class UserMessageException(@StringRes val messageRes: Int, vararg val formatArgs: Any) : IOException()
 
 /** Resource-backed text for [UserMessageException]; anything else (network, parsing) shows [fallback]. */
-fun Throwable.userMessage(context: Context, @StringRes fallback: Int): String =
-    (this as? UserMessageException)?.let { context.getString(it.messageRes, *it.formatArgs) } ?: context.getString(fallback)
+fun Throwable.userMessage(context: Context, @StringRes fallback: Int, vararg args: Any): String =
+    (this as? UserMessageException)?.let { context.getString(it.messageRes, *it.formatArgs) }
+        ?: context.getString(fallback, *args)

@@ -2,6 +2,7 @@ package io.github.pendiego.tidemark
 
 import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -502,6 +503,21 @@ internal val Provider.icon: Int
     get() = when (this) {
         Provider.Claude -> R.drawable.ic_brand_claude
         Provider.Codex -> R.drawable.ic_brand_codex
+        Provider.OpenCode -> R.drawable.ic_brand_opencode
+    }
+
+internal val Provider.connectBody: Int
+    @StringRes get() = when (this) {
+        Provider.Claude -> R.string.connect_claude_body
+        Provider.Codex -> R.string.connect_codex_body
+        Provider.OpenCode -> R.string.connect_opencode_body
+    }
+
+internal val Provider.disconnectBody: Int
+    @StringRes get() = when (this) {
+        Provider.Claude -> R.string.accounts_disconnect_claude_body
+        Provider.Codex -> R.string.accounts_disconnect_codex_body
+        Provider.OpenCode -> R.string.accounts_disconnect_opencode_body
     }
 
 @OptIn(ExperimentalMaterial3Api::class)

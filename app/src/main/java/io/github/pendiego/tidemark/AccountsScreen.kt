@@ -166,6 +166,9 @@ private fun AccountCard(
                     } else {
                         stringResource(R.string.accounts_codex_disconnected)
                     }
+                    Provider.OpenCode -> stringResource(
+                        if (connected) R.string.accounts_opencode_key_saved else R.string.accounts_opencode_no_key,
+                    )
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MutedInk,
