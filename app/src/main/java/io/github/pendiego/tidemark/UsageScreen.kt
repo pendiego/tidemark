@@ -385,7 +385,6 @@ private fun Tank(window: WindowUsage, elapsed: Float?, tide: TideMotion) {
     val wet = if (water == Accent) OnAccent else SurfaceCream
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(SurfaceWarm)) {
         TankFace(window, elapsed, Ink)
-        // The water covers the first face, so it is drawn again over it in a color that reads on water.
         TankFace(
             window,
             elapsed,

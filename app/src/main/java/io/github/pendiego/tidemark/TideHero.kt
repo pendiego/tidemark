@@ -42,11 +42,6 @@ internal fun TideHero(
     val window = critical?.window
     val pace = window?.pace(now)
     val margin = Modifier.padding(horizontal = 24.dp)
-    val renews = window?.let {
-        val renewal = renewal(it.resetAt, now)
-        val countdown = if (renewal is Renewal.In) " · " + stringResource(R.string.resets_in, renewal.remaining) else ""
-        resetsLabel(it, now) + countdown
-    }
     val title = when {
         critical == null ->
             stringResource(if (accounts.none { it.hasUsage }) R.string.widget_waiting_data else R.string.renewal_awaiting)
@@ -55,10 +50,14 @@ internal fun TideHero(
         critical.level == UsageLevel.High -> stringResource(R.string.hero_high)
         else -> stringResource(R.string.status_within_limits)
     }
-    val subtitle = if (window != null && pace is Pace.RunsOut) {
-        stringResource(R.string.hero_early, duration(window.resetAt - pace.at))
-    } else {
-        renews
+    val subtitle = when {
+        window == null -> null
+        pace is Pace.RunsOut -> stringResource(R.string.hero_early, duration(window.resetAt - pace.at))
+        else -> {
+            val renewal = renewal(window.resetAt, now)
+            val countdown = if (renewal is Renewal.In) " · " + stringResource(R.string.resets_in, renewal.remaining) else ""
+            resetsLabel(window, now) + countdown
+        }
     }
 
     Column(
