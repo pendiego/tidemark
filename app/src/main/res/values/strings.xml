@@ -160,4 +160,28 @@
     <string name="notification_update_text">Toque para atualizar.</string>
     <string name="notification_updated_title">Tidemark %1$s instalado</string>
     <string name="notification_updated_text">Toque para abrir.</string>
+
+    <string name="tide_hello_title">Seu limite é uma maré</string>
+    <string name="tide_hello_body">Sobe enquanto você usa. Depois baixa e você recomeça. Arraste a água para ver.</string>
+    <string name="tide_calm_title">Maré calma</string>
+    <string name="tide_calm_body">Tem bastante espaço. Pode usar sem pensar nisso.</string>
+    <string name="tide_half_title">Passou da metade</string>
+    <string name="tide_half_body">O app mostra se o seu ritmo dura até renovar.</string>
+    <string name="tide_high_title">Quase no limite</string>
+    <string name="tide_high_body">Hora de poupar ou trocar de conta.</string>
+    <string name="tide_full_body">Respire. Você vai saber a hora em que ele volta.</string>
+    <string name="tide_renewed_title">Renovou!</string>
+    <string name="tide_renewed_body">A água baixou e o limite é todo seu de novo.</string>
+    <string name="tide_limit">limite</string>
+    <string name="tide_drag">Arraste</string>
+    <string name="tide_demo">Nível de uso de exemplo</string>
+    <string name="tide_start">Ver a minha maré</string>
+    <string name="onboarding_connect_title">Qual você usa?</string>
+    <string name="onboarding_connect_body">Comece por um. Dá para conectar o outro depois.</string>
+    <string name="onboarding_skip">Agora não</string>
+    <string name="onboarding_ready_title">Pronto! Esta é a sua maré</string>
+    <string name="onboarding_connected_title">Conta conectada</string>
+    <string name="onboarding_loading">Buscando seus números…</string>
+    <string name="onboarding_alerts">Avisar quando renovar</string>
+    <string name="onboarding_done">Ver meus limites</string>
 </resources>

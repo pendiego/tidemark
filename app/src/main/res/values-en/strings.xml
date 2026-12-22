@@ -160,4 +160,28 @@
     <string name="notification_update_text">Tap to update.</string>
     <string name="notification_updated_title">Tidemark %1$s installed</string>
     <string name="notification_updated_text">Tap to open.</string>
+
+    <string name="tide_hello_title">Your limit is a tide</string>
+    <string name="tide_hello_body">It rises as you work. Then it falls and you start fresh. Drag the water to see.</string>
+    <string name="tide_calm_title">Calm waters</string>
+    <string name="tide_calm_body">Plenty of room. Use it without a second thought.</string>
+    <string name="tide_half_title">Past halfway</string>
+    <string name="tide_half_body">The app shows whether your pace lasts until the reset.</string>
+    <string name="tide_high_title">Almost at the limit</string>
+    <string name="tide_high_body">Time to slow down or switch accounts.</string>
+    <string name="tide_full_body">Take a breath. You\'ll know when it comes back.</string>
+    <string name="tide_renewed_title">It\'s back!</string>
+    <string name="tide_renewed_body">The water fell and the whole limit is yours again.</string>
+    <string name="tide_limit">limit</string>
+    <string name="tide_drag">Drag</string>
+    <string name="tide_demo">Sample usage level</string>
+    <string name="tide_start">See my tide</string>
+    <string name="onboarding_connect_title">Which one do you use?</string>
+    <string name="onboarding_connect_body">Start with one. You can connect the other later.</string>
+    <string name="onboarding_skip">Not now</string>
+    <string name="onboarding_ready_title">Done! This is your tide</string>
+    <string name="onboarding_connected_title">Account connected</string>
+    <string name="onboarding_loading">Getting your numbers…</string>
+    <string name="onboarding_alerts">Tell me when it resets</string>
+    <string name="onboarding_done">See my limits</string>
 </resources>

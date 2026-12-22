@@ -3,6 +3,7 @@ package io.github.pendiego.tidemark
 import android.Manifest
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -183,6 +184,7 @@ private fun TidemarkApp(
     var token by remember { mutableStateOf("") }
     var isRefreshing by remember { mutableStateOf(false) }
     var tab by rememberSaveable { mutableStateOf(if (openSettings) PhoneTab.Settings else PhoneTab.Usage) }
+    var onboarding by rememberSaveable { mutableStateOf(initialAccounts.isEmpty() && !openSettings) }
     var detailId by rememberSaveable { mutableStateOf<String?>(null) }
     var showClaudeSheet by remember { mutableStateOf(false) }
     var showCodexSheet by remember { mutableStateOf(false) }
@@ -241,7 +243,7 @@ private fun TidemarkApp(
 
     suspend fun afterConnect(account: Account) {
         withContext(Dispatchers.IO) { refreshManager.setActive(account) }
-        if (renewalAlertsEnabled) onRequestNotificationPermission()
+        if (renewalAlertsEnabled && !onboarding) onRequestNotificationPermission()
         refreshScheduler.scheduleNext()
         reloadAccounts()
         isRefreshing = true
@@ -486,15 +488,38 @@ private fun TidemarkApp(
         }
     }
     val reconnect: (Account) -> Unit = { openSignIn(it.provider, it) }
+    val connected = accounts.firstOrNull { it.signedIn }.takeIf { !showClaudeSheet && !showCodexSheet }
+    val askAlerts = renewalAlertsEnabled &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
 
     MaterialTheme(colorScheme = phoneColorScheme(), typography = AppTypography) {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = Bg,
         ) {
-            // No bottom inset here: the content scrolls under the floating tab bar, down to the screen edge.
-            val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-            Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(insets), contentAlignment = Alignment.TopCenter) {
+            AnimatedContent(
+                targetState = onboarding,
+                transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) },
+                label = "onboarding",
+            ) { showOnboarding ->
+                if (showOnboarding) {
+                    Onboarding(
+                        connected = connected,
+                        isRefreshing = isRefreshing,
+                        now = now,
+                        askAlerts = askAlerts,
+                        onConnect = { openSignIn(it, null) },
+                        onAllowAlerts = {
+                            onRequestNotificationPermission()
+                            onboarding = false
+                        },
+                        onFinish = { onboarding = false },
+                    )
+                } else {
+                    // No bottom inset here: the content scrolls under the floating tab bar, down to the screen edge.
+                    val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                    Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(insets), contentAlignment = Alignment.TopCenter) {
                 Column(modifier = Modifier.widthIn(max = 600.dp).fillMaxSize()) {
                     AppHeader(
                         showRefresh = tab == PhoneTab.Usage && accounts.any { it.signedIn },
@@ -597,8 +622,11 @@ private fun TidemarkApp(
                     },
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
+                    }
+                }
+            }
 
-                if (showClaudeSheet) {
+            if (showClaudeSheet) {
                     ClaudeSheet(
                         token = token,
                         onTokenChange = { token = it.filterNot(Char::isWhitespace) },
@@ -677,7 +705,6 @@ private fun TidemarkApp(
                         },
                     )
                 }
-            }
         }
     }
 }
