@@ -103,9 +103,10 @@
     <string name="error_codex_rejected">Codex rejected the refreshed sign-in.</string>
     <string name="error_codex_refresh_failed">Codex usage refresh failed.</string>
 
-    <string name="overview_high">%1$s is near its limit</string>
+    <string name="hero_runs_out">Runs out %1$s</string>
+    <string name="hero_early">%1$s before it resets</string>
+    <string name="hero_high">Near the limit</string>
     <string name="overview_runs_out">%1$s runs out before it resets</string>
-    <string name="overview_exhausted">%1$s hit its limit</string>
     <string name="usage_used">used</string>
     <string name="resets_today">Resets at %1$s</string>
     <string name="resets_later">Resets %1$s</string>

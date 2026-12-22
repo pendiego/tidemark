@@ -44,6 +44,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -72,6 +73,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.pendiego.tidemark.data.Account
@@ -109,6 +111,11 @@ internal fun UsageScreen(
     // Not while the tab is sliding away: it is still composed, and Back belongs to the app by then.
     BackHandler(enabled = active && detail != null) { onOpenDetail(null) }
     val listScroll = rememberScrollState()
+    // Read here, not in the list, so coming back from a detail does not reload the curve and blink.
+    val critical = criticalWindow(accounts, now)
+    val samples = key(critical?.account?.id) {
+        rememberSamples(accounts.firstOrNull { it.account.id == critical?.account?.id }, isRefreshing)
+    }
 
     // The clip keeps the transition overlay off the header.
     SharedTransitionLayout(Modifier.clipToBounds()) {
@@ -127,7 +134,7 @@ internal fun UsageScreen(
             }
             val shown = accounts.firstOrNull { it.account.id == id }
             when {
-                id == null -> OverviewList(accounts, isRefreshing, now, tide, bounds, listScroll, onOpenDetail, onRefresh, onReconnect, onConnect)
+                id == null -> OverviewList(accounts, critical, samples, isRefreshing, now, tide, bounds, listScroll, onOpenDetail, onRefresh, onReconnect, onConnect)
                 shown != null -> Box(bounds(shown.account.id).fillMaxSize().background(Bg)) {
                     Detail(shown, isRefreshing, now, onBack = { onOpenDetail(null) })
                 }
@@ -137,12 +144,12 @@ internal fun UsageScreen(
 }
 
 @Composable
-private fun ScreenColumn(scroll: ScrollState, content: @Composable ColumnScope.() -> Unit) {
+private fun ScreenColumn(scroll: ScrollState, side: Dp = 24.dp, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(scroll)
-            .padding(horizontal = 24.dp)
+            .padding(horizontal = side)
             .padding(top = 8.dp, bottom = bottomBarSpace()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         content = content,
@@ -153,6 +160,8 @@ private fun ScreenColumn(scroll: ScrollState, content: @Composable ColumnScope.(
 @Composable
 private fun OverviewList(
     accounts: List<AccountUsage>,
+    critical: CriticalWindow?,
+    samples: List<UsageSample>?,
     isRefreshing: Boolean,
     now: Long,
     tide: TideMotion,
@@ -168,43 +177,23 @@ private fun OverviewList(
         return
     }
     PullToRefreshBox(isRefreshing = isRefreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
-        ScreenColumn(scroll) {
-            val critical = criticalWindow(accounts, now)
-            val level = critical?.level ?: UsageLevel.Ok
-            val name = critical?.account?.label.orEmpty()
-            Column(
-                modifier = Modifier.padding(bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = when {
-                        accounts.none { it.hasUsage } -> stringResource(R.string.widget_waiting_data)
-                        level == UsageLevel.Exhausted -> stringResource(R.string.overview_exhausted, name)
-                        level == UsageLevel.RunsOut -> stringResource(R.string.overview_runs_out, name)
-                        level == UsageLevel.High -> stringResource(R.string.overview_high, name)
-                        else -> stringResource(R.string.status_within_limits)
-                    },
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = if (level == UsageLevel.Exhausted) DangerInk else Ink,
-                )
-                val refreshedAt = accounts.maxOf { it.refreshedAt }
-                if (refreshedAt > 0L) {
-                    Text(freshnessLabel(refreshedAt), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
+        ScreenColumn(scroll, side = 0.dp) {
+            TideHero(critical, accounts, samples, now, tide, onOpen = { critical?.let { onOpenDetail(it.account.id) } })
+            Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                accounts.forEach { usage ->
+                    AccountCard(usage, now, tide, bounds(usage.account.id), onOpen = { onOpenDetail(usage.account.id) }, onReconnect = { onReconnect(usage.account) })
                 }
-            }
-            accounts.forEach { usage ->
-                AccountCard(usage, now, tide, bounds(usage.account.id), onOpen = { onOpenDetail(usage.account.id) }, onReconnect = { onReconnect(usage.account) })
-            }
-            if (accounts.any { it.signedIn && it.hasUsage }) {
-                Text(stringResource(R.string.tank_legend), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
-            }
-            Provider.entries.filter { provider -> accounts.none { it.account.provider == provider } }.forEach { provider ->
-                TextAction(
-                    text = stringResource(
-                        if (provider == Provider.Claude) R.string.accounts_connect_claude else R.string.accounts_connect_codex,
-                    ),
-                    onClick = { onConnect(provider) },
-                )
+                if (accounts.any { it.signedIn && it.hasUsage }) {
+                    Text(stringResource(R.string.tank_legend), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
+                }
+                Provider.entries.filter { provider -> accounts.none { it.account.provider == provider } }.forEach { provider ->
+                    TextAction(
+                        text = stringResource(
+                            if (provider == Provider.Claude) R.string.accounts_connect_claude else R.string.accounts_connect_codex,
+                        ),
+                        onClick = { onConnect(provider) },
+                    )
+                }
             }
         }
     }
@@ -302,18 +291,10 @@ private fun Windows(usage: AccountUsage, now: Long, tide: TideMotion) {
 
 @Composable
 private fun WindowColumn(window: WindowUsage, now: Long, tide: TideMotion, modifier: Modifier) {
-    val context = LocalContext.current
     val label = stringResource(window.kind.label)
     val elapsed = window.elapsed(now)
     val renewal = renewal(window.resetAt, now)
-    val resets = when (renewal) {
-        Renewal.Unknown -> stringResource(R.string.renewal_unknown)
-        Renewal.Awaiting -> stringResource(R.string.renewal_awaiting)
-        is Renewal.In -> stringResource(
-            if (isToday(window.resetAt, now)) R.string.resets_today else R.string.resets_later,
-            clockLabel(context, window.resetAt, now),
-        )
-    }
+    val resets = resetsLabel(window, now)
     val summary = if (elapsed != null) {
         stringResource(R.string.window_description, label, window.percent, (elapsed * 100).toInt())
     } else {
@@ -345,7 +326,17 @@ private fun WindowColumn(window: WindowUsage, now: Long, tide: TideMotion, modif
 }
 
 @Composable
-private fun windowColor(window: WindowUsage): Color = when {
+internal fun resetsLabel(window: WindowUsage, now: Long): String = when (renewal(window.resetAt, now)) {
+    Renewal.Unknown -> stringResource(R.string.renewal_unknown)
+    Renewal.Awaiting -> stringResource(R.string.renewal_awaiting)
+    is Renewal.In -> stringResource(
+        if (isToday(window.resetAt, now)) R.string.resets_today else R.string.resets_later,
+        clockLabel(LocalContext.current, window.resetAt, now),
+    )
+}
+
+@Composable
+internal fun windowColor(window: WindowUsage): Color = when {
     window.percent >= HIGH_USAGE_PERCENT -> DangerInk
     window.kind == WindowKind.FiveHour -> Accent
     else -> Ink2
@@ -380,14 +371,24 @@ private fun TideTank(window: WindowUsage, elapsed: Float?, tide: TideMotion) {
     }
 }
 
+/** The account's recorded readings, or null while they are being read. */
+@Composable
+private fun rememberSamples(usage: AccountUsage?, isRefreshing: Boolean): List<UsageSample>? {
+    val context = LocalContext.current
+    val samples by produceState<List<UsageSample>?>(null, usage, isRefreshing) {
+        value = usage?.let { withContext(Dispatchers.IO) { UsageHistory(context, it.account.id).read() } }
+    }
+    return samples
+}
+
 @Composable
 private fun Detail(usage: AccountUsage, isRefreshing: Boolean, now: Long, onBack: () -> Unit) {
     val context = LocalContext.current
     val id = usage.account.id
-    var kind by rememberSaveable(id) { mutableStateOf(WindowKind.FiveHour) }
-    val samples by produceState(emptyList<UsageSample>(), usage, isRefreshing) {
-        value = withContext(Dispatchers.IO) { UsageHistory(context, id).read() }
+    var kind by rememberSaveable(id) {
+        mutableStateOf(criticalWindow(listOf(usage), now)?.window?.kind ?: WindowKind.FiveHour)
     }
+    val samples = rememberSamples(usage, isRefreshing).orEmpty()
     val window = usage.windows.first { it.kind == kind }
     val pace = window.pace(now)
     val prediction = when (pace) {
@@ -467,7 +468,6 @@ private fun TideChart(
     now: Long,
     prediction: String,
 ) {
-    val context = LocalContext.current
     val curve = windowCurve(window, samples, now)
     val start = window.resetAt - window.kind.seconds
     val runsOut = (pace as? Pace.RunsOut)?.let { (it.at - start).toFloat() / window.kind.seconds }
@@ -522,9 +522,17 @@ private fun TideChart(
             drawCircle(dot, radius = 4.dp.toPx(), center = here)
         }
     }
+    ChartTimes(window, elapsed, now)
+}
+
+/** "Now" under the dot, then when the window began and when it renews. */
+@Composable
+internal fun ChartTimes(window: WindowUsage, elapsed: Float, now: Long, side: Dp = 0.dp, after: Dp = 0.dp) {
+    val context = LocalContext.current
+    val start = window.resetAt - window.kind.seconds
     Column {
         if (elapsed in 0.2f..0.8f) {
-            Box(Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().padding(end = after)) {
                 Text(
                     stringResource(R.string.chart_now),
                     modifier = Modifier.align(BiasAlignment(elapsed * 2f - 1f, -1f)),
@@ -534,7 +542,7 @@ private fun TideChart(
             }
         }
         fun endLabel(at: Long) = if (window.kind == WindowKind.SevenDay) dateLabel(context, at) else clockLabel(context, at, now)
-        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth().padding(horizontal = side)) {
             Text(endLabel(start), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
             Text(endLabel(window.resetAt), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
         }
@@ -592,7 +600,7 @@ private fun dateLabel(context: Context, epochSeconds: Long): String = DateUtils.
 )
 
 @Composable
-private fun freshnessLabel(timestamp: Long): String {
+internal fun freshnessLabel(timestamp: Long): String {
     val minutes = ((System.currentTimeMillis() - timestamp) / 60_000L).coerceAtLeast(0L)
     return if (minutes < 1) {
         stringResource(R.string.usage_updated_now)

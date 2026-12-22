@@ -103,9 +103,10 @@
     <string name="error_codex_rejected">O Codex recusou o login renovado.</string>
     <string name="error_codex_refresh_failed">Falha ao atualizar o uso do Codex.</string>
 
-    <string name="overview_high">%1$s perto do limite</string>
+    <string name="hero_runs_out">Acaba %1$s</string>
+    <string name="hero_early">%1$s antes de renovar</string>
+    <string name="hero_high">Perto do limite</string>
     <string name="overview_runs_out">%1$s acaba antes de renovar</string>
-    <string name="overview_exhausted">%1$s no limite</string>
     <string name="usage_used">usado</string>
     <string name="resets_today">Renova às %1$s</string>
     <string name="resets_later">Renova %1$s</string>
