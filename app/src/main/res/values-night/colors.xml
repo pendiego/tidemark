@@ -1,0 +1,14 @@
+<resources>
+    <color name="bg">#141413</color>
+    <color name="surface_cream">#1F1E1C</color>
+    <color name="surface_warm">#2C2B28</color>
+    <color name="ink">#FAF9F5</color>
+    <color name="ink2">#CFCDC3</color>
+    <color name="muted_ink">#B0AEA5</color>
+    <color name="paper_line">#3D3D3A</color>
+    <color name="control_border">#87867F</color>
+    <color name="accent">#D9754F</color>
+    <color name="accent_active">#E8936F</color>
+    <color name="danger_ink">#F0857B</color>
+    <color name="status_ink">#9DBB98</color>
+</resources>

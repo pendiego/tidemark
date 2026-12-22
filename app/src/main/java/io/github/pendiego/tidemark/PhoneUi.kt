@@ -5,6 +5,15 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.res.colorResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -49,36 +59,55 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
 
-// Palette from the design prototype. Keep these values in sync with the wear module.
-internal val Bg = Color(0xFFF5F4ED)
-internal val SurfaceCream = Color(0xFFFAF9F5)
-internal val SurfaceWarm = Color(0xFFE8E6DC)
-internal val Ink = Color(0xFF141413)
-internal val Ink2 = Color(0xFF3D3D3A)
-internal val MutedInk = Color(0xFF5E5D59)
-internal val PaperLine = Color(0xFFDEDCD2)
-internal val ControlBorder = Color(0xFFB0AEA5)
-internal val Accent = Color(0xFFC96442)
-internal val AccentActive = Color(0xFFA9502F)
-internal val DangerInk = Color(0xFFB53333)
-internal val StatusInk = Color(0xFF476044)
+// Colors live in res/values(-night)/colors.xml so the app and the widget share them.
+internal val Bg: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.bg)
+internal val SurfaceCream: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.surface_cream)
+internal val SurfaceWarm: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.surface_warm)
+internal val Ink: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.ink)
+internal val Ink2: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.ink2)
+internal val MutedInk: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.muted_ink)
+internal val PaperLine: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.paper_line)
+internal val ControlBorder: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.control_border)
+internal val Accent: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.accent)
+internal val AccentActive: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.accent_active)
+internal val DangerInk: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.danger_ink)
+internal val StatusInk: Color @Composable @ReadOnlyComposable get() = colorResource(R.color.status_ink)
 
-internal val PhoneColorScheme = lightColorScheme(
-    primary = Accent,
-    onPrimary = SurfaceCream,
-    secondary = Ink2,
-    onSecondary = SurfaceCream,
-    tertiary = StatusInk,
-    error = DangerInk,
-    onError = SurfaceCream,
-    background = Bg,
-    onBackground = Ink,
-    surface = SurfaceCream,
-    onSurface = Ink,
-    surfaceVariant = SurfaceWarm,
-    onSurfaceVariant = MutedInk,
-    outline = ControlBorder,
-    outlineVariant = PaperLine,
+@Composable
+internal fun phoneColorScheme() =
+    (if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()).copy(
+        primary = Accent,
+        onPrimary = SurfaceCream,
+        secondary = Ink2,
+        onSecondary = SurfaceCream,
+        tertiary = StatusInk,
+        error = DangerInk,
+        onError = SurfaceCream,
+        background = Bg,
+        onBackground = Ink,
+        surface = SurfaceCream,
+        onSurface = Ink,
+        surfaceVariant = SurfaceWarm,
+        onSurfaceVariant = MutedInk,
+        outline = ControlBorder,
+        outlineVariant = PaperLine,
+    )
+
+private fun sans(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, features: String? = null) =
+    TextStyle(fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, fontFeatureSettings = features)
+
+private fun serif(size: Int, line: Int) = sans(size, line, FontWeight.Medium).copy(fontFamily = FontFamily.Serif)
+
+/** The only place text sizes are set. */
+internal val AppTypography = Typography(
+    displayMedium = sans(44, 48, FontWeight.SemiBold, "tnum"),
+    headlineMedium = serif(28, 36),
+    headlineSmall = sans(28, 34, FontWeight.SemiBold, "tnum"),
+    titleLarge = serif(20, 28),
+    titleMedium = sans(16, 24, FontWeight.Medium),
+    bodyLarge = sans(16, 24),
+    bodyMedium = sans(14, 20, features = "tnum"),
+    labelLarge = sans(14, 20, FontWeight.Medium, "tnum"),
 )
 
 internal val NumberStyle = TextStyle(fontFeatureSettings = "tnum")
@@ -118,15 +147,8 @@ private fun strokeIcon(
 
 /** Line icons traced from the prototype's SVG set. */
 internal object AppIcons {
-    val Sign = strokeIcon(
-        "Sign",
-        circlePath(12f, 14f, 10f),
-        "M7 10.5h10",
-        "M5.5 16.5q1.625-1.6 3.25 0t3.25 0t3.25 0t3.25 0",
-        width = 24,
-        height = 28,
-        strokeWidth = 2.2f,
-    )
+    val Back = strokeIcon("Back", "m15 5-7 7 7 7")
+    val More = strokeIcon("More", circlePath(5f, 12f, 1f), circlePath(12f, 12f, 1f), circlePath(19f, 12f, 1f))
     val Usage = strokeIcon("Usage", "M5 20V13M12 20V4M19 20V9")
     val Accounts = strokeIcon("Accounts", circlePath(12f, 8f, 3.5f), "M5 21v-2a7 7 0 0 1 14 0v2")
     val Settings = strokeIcon(
@@ -163,21 +185,9 @@ internal object AppIcons {
 @Composable
 internal fun Wordmark() {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            imageVector = AppIcons.Sign,
-            contentDescription = null,
-            tint = Accent,
-            modifier = Modifier.size(width = 24.dp, height = 28.dp),
-        )
+        Image(painter = painterResource(R.drawable.ic_mark), contentDescription = null, modifier = Modifier.size(24.dp))
         Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = "tidemark",
-            fontFamily = FontFamily.Serif,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Medium,
-            letterSpacing = (-0.5).sp,
-            color = Ink,
-        )
+        Text(text = "tidemark", style = MaterialTheme.typography.titleLarge, color = Ink)
     }
 }
 
@@ -193,26 +203,14 @@ internal fun BrandIcon(@DrawableRes drawableRes: Int, size: Dp = 24.dp) {
 @Composable
 internal fun ViewHeading(title: String, subtitle: String) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = title,
-            fontFamily = FontFamily.Serif,
-            fontSize = 32.sp,
-            fontWeight = FontWeight.Medium,
-            color = Ink,
-        )
-        Text(text = subtitle, fontSize = 16.sp, lineHeight = 26.sp, color = MutedInk)
+        Text(text = title, style = MaterialTheme.typography.headlineMedium, color = Ink)
+        Text(text = subtitle, style = MaterialTheme.typography.bodyLarge, color = MutedInk)
     }
 }
 
 @Composable
 internal fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        fontFamily = FontFamily.Serif,
-        fontSize = 25.sp,
-        fontWeight = FontWeight.Medium,
-        color = Ink,
-    )
+    Text(text = text, style = MaterialTheme.typography.titleLarge, color = Ink)
 }
 
 /** Cream card with the paper-thin outline used across the app. */
@@ -262,22 +260,22 @@ internal fun PrimaryButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(48.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
         enabled = enabled,
         shape = RoundedCornerShape(12.dp),
         contentPadding = PaddingValues(horizontal = 16.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = Ink,
             contentColor = SurfaceCream,
-            disabledContainerColor = Ink2,
-            disabledContentColor = SurfaceCream,
+            disabledContainerColor = SurfaceWarm,
+            disabledContentColor = MutedInk,
         ),
     ) {
         if (icon != null) {
             Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
         }
-        Text(text = text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+        Text(text = text, style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -285,7 +283,7 @@ internal fun PrimaryButton(
 internal fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(48.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
         shape = RoundedCornerShape(12.dp),
         border = BorderStroke(1.dp, ControlBorder),
         colors = ButtonDefaults.outlinedButtonColors(
@@ -293,7 +291,7 @@ internal fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifi
             contentColor = Ink,
         ),
     ) {
-        Text(text = text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+        Text(text = text, style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -301,14 +299,14 @@ internal fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifi
 internal fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Button(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(48.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = DangerInk,
             contentColor = SurfaceCream,
         ),
     ) {
-        Text(text = text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+        Text(text = text, style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -316,31 +314,31 @@ internal fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier 
 internal fun TextAction(
     text: String,
     onClick: () -> Unit,
-    color: Color = Ink,
+    color: Color = Color.Unspecified,
     trailingIcon: ImageVector? = null,
 ) {
+    val content = color.takeOrElse { Ink }
     TextButton(
         onClick = onClick,
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
     ) {
-        Text(text = text, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = color)
+        Text(text = text, style = MaterialTheme.typography.labelLarge, color = content)
         if (trailingIcon != null) {
             Spacer(modifier = Modifier.width(4.dp))
-            Icon(imageVector = trailingIcon, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
+            Icon(imageVector = trailingIcon, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
         }
     }
 }
 
 /** Styled switch: warm track when off, ink track when on. */
 @Composable
-internal fun AppToggle(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+internal fun AppToggle(checked: Boolean) {
     Box(
         modifier = Modifier
             .size(width = 44.dp, height = 28.dp)
             .clip(CircleShape)
             .background(if (checked) Ink2 else SurfaceWarm)
             .border(1.dp, if (checked) Ink2 else ControlBorder, CircleShape)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
             .padding(3.dp),
         contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
@@ -363,16 +361,16 @@ internal fun SettingRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
             .padding(vertical = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(text = title, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Ink)
-            Text(text = helper, fontSize = 14.sp, lineHeight = 21.sp, color = MutedInk)
+            Text(text = title, style = MaterialTheme.typography.titleMedium, color = Ink)
+            Text(text = helper, style = MaterialTheme.typography.bodyMedium, color = MutedInk)
         }
         Spacer(modifier = Modifier.width(16.dp))
-        AppToggle(checked = checked, onCheckedChange = onCheckedChange)
+        AppToggle(checked = checked)
     }
 }
 
@@ -381,9 +379,40 @@ internal fun CenteredNote(text: String) {
     Text(
         text = text,
         modifier = Modifier.fillMaxWidth(),
-        fontSize = 12.sp,
-        lineHeight = 18.sp,
+        style = MaterialTheme.typography.bodyMedium,
         color = MutedInk,
         textAlign = TextAlign.Center,
     )
+}
+
+/** Equal-width exclusive options; the selected one is outlined, not only tinted. */
+@Composable
+internal fun <T> SegmentedSwitch(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(SurfaceWarm)
+            .selectableGroup()
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        options.forEach { (value, label) ->
+            val isSelected = value == selected
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (isSelected) SurfaceCream else Color.Transparent)
+                    .border(1.dp, if (isSelected) MutedInk else Color.Transparent, RoundedCornerShape(8.dp))
+                    .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(value) })
+                    .padding(horizontal = 8.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(text = label, style = MaterialTheme.typography.titleMedium, color = if (isSelected) Ink else MutedInk)
+            }
+        }
+    }
 }

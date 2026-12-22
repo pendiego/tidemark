@@ -9,6 +9,7 @@ import android.provider.Settings
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -41,6 +43,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -127,6 +130,7 @@ class MainActivity : ComponentActivity() {
             refreshScheduler.scheduleNext()
         }
 
+        enableEdgeToEdge()
         setContent {
             TidemarkApp(
                 refreshManager = refreshManager,
@@ -383,13 +387,13 @@ private fun TidemarkApp(
         provider = account.provider
     }
 
-    MaterialTheme(colorScheme = PhoneColorScheme) {
+    MaterialTheme(colorScheme = phoneColorScheme(), typography = AppTypography) {
         Surface(
-            modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+            modifier = Modifier.fillMaxSize(),
             color = Bg,
         ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                Column(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+                Column(modifier = Modifier.widthIn(max = 600.dp).fillMaxSize()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -499,8 +503,7 @@ private fun TidemarkApp(
                         SheetTitle(stringResource(R.string.claude_login_title))
                         Text(
                             text = stringResource(R.string.claude_login_intro),
-                            fontSize = 16.sp,
-                            lineHeight = 26.sp,
+                            style = MaterialTheme.typography.bodyLarge,
                             color = MutedInk,
                         )
                         OutlinedTextField(
@@ -535,8 +538,7 @@ private fun TidemarkApp(
                                     R.string.accounts_disconnect_codex_body
                                 },
                             ),
-                            fontSize = 16.sp,
-                            lineHeight = 26.sp,
+                            style = MaterialTheme.typography.bodyLarge,
                             color = MutedInk,
                         )
                         SecondaryButton(stringResource(R.string.accounts_keep_connected), { confirmRemove = null })
@@ -591,8 +593,7 @@ private fun TidemarkApp(
                         SheetTitle(stringResource(R.string.codex_login_title))
                         Text(
                             text = stringResource(R.string.codex_login_intro),
-                            fontSize = 16.sp,
-                            lineHeight = 26.sp,
+                            style = MaterialTheme.typography.bodyLarge,
                             color = MutedInk,
                         )
                         val login = codexLogin
@@ -608,14 +609,11 @@ private fun TidemarkApp(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                Text(text = stringResource(R.string.codex_login_device_code), fontSize = 12.sp, color = MutedInk)
+                                Text(text = stringResource(R.string.codex_login_device_code), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
                                 Text(
                                     text = login.userCode,
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 25.sp,
-                                    letterSpacing = 1.sp,
+                                    style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Monospace, letterSpacing = 1.sp),
                                     color = Ink,
-                                    style = NumberStyle,
                                 )
                                 Row {
                                     TextAction(
@@ -1250,7 +1248,15 @@ private fun SettingsTab(
         if (AppLanguage.isSelectable()) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 SectionTitle(stringResource(R.string.settings_language_section))
-                LanguageSwitch(selected = language, onSelect = onLanguageChange)
+                SegmentedSwitch(
+                    options = listOf(
+                        AppLanguage.SYSTEM to stringResource(R.string.language_system),
+                        AppLanguage.PORTUGUESE to "Português",
+                        AppLanguage.ENGLISH to "English",
+                    ),
+                    selected = language,
+                    onSelect = onLanguageChange,
+                )
                 Text(
                     text = stringResource(R.string.settings_language_helper),
                     fontSize = 14.sp,
@@ -1338,45 +1344,6 @@ private fun SettingsTab(
     }
 }
 
-@Composable
-private fun LanguageSwitch(selected: String, onSelect: (String) -> Unit) {
-    val options = listOf(
-        AppLanguage.SYSTEM to stringResource(R.string.language_system),
-        AppLanguage.PORTUGUESE to "Português",
-        AppLanguage.ENGLISH to "English",
-    )
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(SurfaceWarm)
-            .selectableGroup()
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        options.forEach { (tag, label) ->
-            val isSelected = tag == selected
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (isSelected) SurfaceCream else Color.Transparent)
-                    .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(tag) })
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = label,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = if (isSelected) Ink else MutedInk,
-                )
-            }
-        }
-    }
-}
 
 @Composable
 private fun BottomNav(selected: PhoneTab, onSelect: (PhoneTab) -> Unit) {
@@ -1396,7 +1363,7 @@ private fun BottomNav(selected: PhoneTab, onSelect: (PhoneTab) -> Unit) {
                         .weight(1f)
                         .heightIn(min = 64.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable { onSelect(tab) },
+                        .selectable(selected = active, role = Role.Tab, onClick = { onSelect(tab) }),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
@@ -1409,8 +1376,7 @@ private fun BottomNav(selected: PhoneTab, onSelect: (PhoneTab) -> Unit) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = stringResource(tab.labelRes),
-                        fontSize = 14.sp,
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                        style = MaterialTheme.typography.labelLarge,
                         color = if (active) Ink else MutedInk,
                     )
                     if (active) {
@@ -1433,12 +1399,14 @@ private fun BottomNav(selected: PhoneTab, onSelect: (PhoneTab) -> Unit) {
 private fun AppSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = SurfaceCream,
         contentColor = Ink,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1452,9 +1420,7 @@ private fun SheetTitle(text: String) {
     Text(
         text = text,
         modifier = Modifier.padding(bottom = 8.dp),
-        fontFamily = FontFamily.Serif,
-        fontSize = 32.sp,
-        fontWeight = FontWeight.Medium,
+        style = MaterialTheme.typography.titleLarge,
         color = Ink,
     )
 }
@@ -1465,7 +1431,7 @@ private fun appFieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedContainerColor = SurfaceCream,
     focusedBorderColor = Accent,
     unfocusedBorderColor = ControlBorder,
-    focusedLabelColor = Accent,
+    focusedLabelColor = AccentActive,
     unfocusedLabelColor = MutedInk,
     cursorColor = Accent,
 )
