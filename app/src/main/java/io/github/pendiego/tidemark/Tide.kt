@@ -33,7 +33,7 @@ import kotlinx.coroutines.launch
 internal val TideEasing = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
 internal fun tideSpring() = spring<Float>(dampingRatio = 0.8f, stiffness = 380f)
 
-/** One body of water for every tank on screen: rises once, moves while usage refreshes, then settles. */
+/** One body of water for every tank on screen: rises once, moves when usage refreshes or changes, then settles. */
 @Stable
 internal class TideMotion {
     val rise = Animatable(0f)   // 0..1, scales the level on first appearance
@@ -46,9 +46,12 @@ internal fun rememberTideMotion(isRefreshing: Boolean, levels: List<Int>): TideM
     val tide = remember { TideMotion() }
     LaunchedEffect(Unit) { tide.rise.animateTo(1f, tween(900, easing = TideEasing)) }
     LaunchedEffect(isRefreshing, levels) {
+        // With system animations off, tweens end at once: the loop would only burn frames and the settle would jump.
+        if (coroutineContext[MotionDurationScale]?.scaleFactor == 0f) {
+            tide.swell.snapTo(0f)
+            return@LaunchedEffect
+        }
         if (isRefreshing) {
-            // With system animations off, tweens end at once and this loop would only burn frames.
-            if (coroutineContext[MotionDurationScale]?.scaleFactor == 0f) return@LaunchedEffect
             launch { tide.swell.animateTo(1f, tween(300)) }
             while (true) tide.phase.animateTo(tide.phase.value + 1f, tween(900, easing = LinearEasing))
         }

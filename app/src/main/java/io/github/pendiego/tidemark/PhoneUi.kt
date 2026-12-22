@@ -297,7 +297,7 @@ internal fun Modifier.pressScale(source: InteractionSource): Modifier {
     }
 }
 
-/** A percentage whose digits roll up when it grows and down when it falls; still on first appearance. */
+/** A percentage that rolls up when it grows and down when it falls; still on first appearance. */
 @Composable
 internal fun RollingPercent(percent: Int, style: TextStyle) {
     AnimatedContent(

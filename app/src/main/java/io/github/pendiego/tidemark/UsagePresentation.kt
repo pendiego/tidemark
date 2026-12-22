@@ -90,7 +90,7 @@ internal fun overview(usages: List<AccountUsage>, now: Long): Overview {
     return result
 }
 
-/** The fullest window still running, for the Usage tab icon; null when no account has one. */
+/** The fullest window not yet due to renew, for the Usage tab icon; null when no account has one. */
 internal fun worstPercent(usages: List<AccountUsage>, now: Long): Int? = usages
     .filter { it.hasUsage }
     .flatMap { it.windows }

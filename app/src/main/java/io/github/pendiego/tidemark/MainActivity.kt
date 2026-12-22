@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
@@ -392,12 +391,16 @@ private fun TidemarkApp(
     // Held here so the water does not rise from zero again on a tab change or on leaving a detail.
     val tide = rememberTideMotion(isRefreshing, accounts.flatMap { usage -> usage.windows.map { it.percent } })
     val view = LocalView.current
-    // Only a refresh the user asked for buzzes, and only when every signed-in account answered.
+    // Only a refresh the user asked for buzzes, and only when every account it asked about answered.
     val refresh: () -> Unit = {
         scope.launch {
+            // Taken before the refresh: an expired Codex login signs its account out during it.
+            val asked = accounts.filter { it.signedIn }.map { it.account.id }
             refreshUsage(force = true)
-            val signedIn = accounts.filter { it.signedIn }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && signedIn.isNotEmpty() && signedIn.all { it.error.isBlank() }) {
+            val answered = accounts.filter { it.account.id in asked }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && answered.isNotEmpty() &&
+                answered.all { it.signedIn && it.error.isBlank() }
+            ) {
                 view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
             }
         }
@@ -418,7 +421,6 @@ private fun TidemarkApp(
                         isRefreshing = isRefreshing,
                         onRefresh = refresh,
                     )
-                    // The content follows the tab bar's pill: a later tab comes in from the pill's side.
                     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
                     val slide = with(LocalDensity.current) { 24.dp.roundToPx() } * if (rtl) -1 else 1
                     AnimatedContent(
@@ -433,6 +435,7 @@ private fun TidemarkApp(
                     ) { shownTab ->
                         when (shownTab) {
                             PhoneTab.Usage -> UsageScreen(
+                                active = tab == PhoneTab.Usage,
                                 accounts = accounts,
                                 isRefreshing = isRefreshing,
                                 detailId = detailId,
@@ -704,7 +707,7 @@ private fun BottomNav(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    // Above 1.3x "Accounts" no longer fits its slot.
+    // Larger system fonts would push the labels out of their slots.
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
         Surface(
             modifier = modifier

@@ -91,6 +91,7 @@ import java.time.ZoneId
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 internal fun UsageScreen(
+    active: Boolean,
     accounts: List<AccountUsage>,
     isRefreshing: Boolean,
     detailId: String?,
@@ -105,10 +106,11 @@ internal fun UsageScreen(
     LaunchedEffect(detailId, detail == null) {
         if (detailId != null && detail == null) onOpenDetail(null)
     }
-    BackHandler(enabled = detail != null) { onOpenDetail(null) }
+    // Not while the tab is sliding away: it is still composed, and Back belongs to the app by then.
+    BackHandler(enabled = active && detail != null) { onOpenDetail(null) }
     val listScroll = rememberScrollState()
 
-    // A card grows into its detail. The clip keeps the transition overlay off the header.
+    // The clip keeps the transition overlay off the header.
     SharedTransitionLayout(Modifier.clipToBounds()) {
         AnimatedContent(
             targetState = detail?.account?.id,
