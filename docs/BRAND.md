@@ -19,22 +19,22 @@ Tidemark: a "linha da maré alta", o pico de uso que fica marcado. Sempre `Tidem
 
 ## Paleta
 
-Paleta herdada do app original; a decisão foi mantê-la.
+Paleta herdada do app original. No celular e no widget a fonte é `app/src/main/res/values/colors.xml` e `values-night/colors.xml`; o tema segue o sistema.
 
-| Papel | Hex |
-| --- | --- |
-| Bg | `#F5F4ED` |
-| SurfaceCream | `#FAF9F5` |
-| SurfaceWarm | `#E8E6DC` |
-| Ink | `#141413` |
-| Ink2 | `#3D3D3A` |
-| MutedInk | `#5E5D59` |
-| PaperLine | `#DEDCD2` |
-| ControlBorder | `#B0AEA5` |
-| Accent | `#C96442` |
-| AccentActive | `#A9502F` |
-| DangerInk | `#B53333` |
-| StatusInk | `#476044` |
+| Papel | Claro | Escuro (celular) |
+| --- | --- | --- |
+| Bg | `#F5F4ED` | `#141413` |
+| SurfaceCream | `#FAF9F5` | `#1F1E1C` |
+| SurfaceWarm | `#E8E6DC` | `#2C2B28` |
+| Ink | `#141413` | `#FAF9F5` |
+| Ink2 | `#3D3D3A` | `#CFCDC3` |
+| MutedInk | `#5E5D59` | `#B0AEA5` |
+| PaperLine | `#DEDCD2` | `#3D3D3A` |
+| ControlBorder | `#8E8D86` | `#87867F` |
+| Accent | `#C96442` | `#D9754F` |
+| AccentActive | `#A9502F` | `#E8936F` |
+| DangerInk | `#B53333` | `#F0857B` |
+| StatusInk | `#476044` | `#9DBB98` |
 
 Wear:
 
@@ -55,16 +55,13 @@ Mínimos (WCAG 2.2): texto 4.5:1; texto grande 3:1, sendo grande 18pt normal ou 
 - Texto e links em terracota usam `AccentActive` `#A9502F`: 4.91:1 no `Bg`, 5.14:1 no `SurfaceCream`. É também a cor do botão quando o texto for creme.
 - Texto sobre `Bg`, `SurfaceCream` e `SurfaceWarm` usa `Ink`, `Ink2`, `MutedInk`, `DangerInk` ou `StatusInk`. O par mais fraco é `MutedInk` sobre `SurfaceWarm`, 5.27:1.
 - Não escureça `SurfaceWarm`: o preenchimento em `Accent` cairia abaixo de 3:1 e o `MutedInk` sobre ele abaixo de 4.5:1.
+- No escuro, todo texto fica em 5.6:1 ou mais nos três fundos; `Accent` contra o trilho mede 4.45:1 e `ControlBorder` 3.8:1 ou mais.
 - Wear: todo texto passa; o mais fraco é `WearAccent` sobre `WearInk`, 4.73:1, no percentual de 5 h e no `%` ao lado dele.
 
 Pendências conhecidas:
 
 | Onde | Hoje | Correção |
 | --- | --- | --- |
-| `ControlBorder` (campo de texto, botão secundário, toggle desligado) | `#B0AEA5`, 2.11:1 | `#8E8D86`, 3.16:1 no `SurfaceCream` |
-| Pílula selecionada dos seletores de provedor, conta e idioma | `#FAF9F5` sobre `#E8E6DC`, 1.19:1 | borda de 1dp em `MutedInk`, 5.27:1 |
-| Rótulo do campo de texto focado | `Accent`, 3.70:1 | `AccentActive`, 5.14:1 |
-| Ícones da barra de navegação | brancos sobre fundo claro, 1.14:1 (a confirmar em aparelho, o edge-to-edge decide o fundo) | `windowLightNavigationBar` (API 27+) |
 | Wear: anel de 5 h preenchido contra o trilho | `WearAccent` sobre `WearTrack`, 2.79:1 | cor própria para o trilho dos anéis, `#2C2B28` (3.63:1); `WearTrack` segue como fundo das configurações |
 | Wear: toggle ligado | `WearAccent` sobre `WearTrack`, 2.79:1 | borda clara no toggle ligado (medir antes) |
 | Wear: borda do toggle desligado | `WearMeta` sobre `WearTrack`, 2.98:1 | `#8E8D86`, 3.27:1 |

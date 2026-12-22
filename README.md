@@ -62,7 +62,7 @@ Refreshes straight from the phone, independent of a desktop. Manual refresh butt
 <td valign="top">
 
 **Home-screen widget**<br>
-Resizable, with four meters (Claude and Codex, 5-hour and 7-day) and reset countdowns.
+Resizable, with four meters (Claude and Codex, 5-hour and 7-day) and reset times.
 
 </td>
 </tr>
