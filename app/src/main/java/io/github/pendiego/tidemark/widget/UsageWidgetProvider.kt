@@ -91,21 +91,18 @@ private enum class WidgetSize(val layout: Int, val width: Float, val height: Flo
 class UsageWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
         UsageRefreshScheduler(context).scheduleNext()
-        appWidgetIds.forEach { appWidgetId ->
-            updateWidget(context, manager, appWidgetId)
-        }
+        draw(context, manager, appWidgetIds)
     }
 
     companion object {
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             val component = ComponentName(context, UsageWidgetProvider::class.java)
-            manager.getAppWidgetIds(component).forEach { appWidgetId ->
-                updateWidget(context, manager, appWidgetId)
-            }
+            draw(context, manager, manager.getAppWidgetIds(component))
         }
 
-        private fun updateWidget(context: Context, manager: AppWidgetManager, appWidgetId: Int) {
+        private fun draw(context: Context, manager: AppWidgetManager, ids: IntArray) {
+            if (ids.isEmpty()) return
             val usages = accountUsages(context)
             val now = Instant.now().epochSecond
             val views = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -113,7 +110,7 @@ class UsageWidgetProvider : AppWidgetProvider() {
             } else {
                 buildViews(context, WidgetSize.Wide, usages, now)
             }
-            manager.updateAppWidget(appWidgetId, views)
+            manager.updateAppWidget(ids, views)
         }
 
         private fun buildViews(context: Context, size: WidgetSize, usages: List<AccountUsage>, now: Long): RemoteViews {
@@ -178,7 +175,7 @@ private fun RemoteViews.bindWindow(context: Context, size: WidgetSize, ids: Wind
 private fun resetText(context: Context, size: WidgetSize, window: WindowUsage, pace: Pace, now: Long): String {
     val time = when {
         pace is Pace.RunsOut -> context.getString(R.string.widget_runs_out, clockLabel(context, pace.at, now))
-        window.resetAt <= now -> if (size == WidgetSize.Full) context.getString(R.string.renewal_awaiting) else "--"
+        window.resetAt <= now -> if (size == WidgetSize.Full && window.resetAt > 0) context.getString(R.string.renewal_awaiting) else "--"
         size == WidgetSize.Full -> context.getString(
             if (isToday(window.resetAt, now)) R.string.resets_today else R.string.resets_later,
             clockLabel(context, window.resetAt, now),

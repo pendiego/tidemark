@@ -11,10 +11,10 @@ class UsageRefreshScheduler(context: Context) {
     private val appContext = context.applicationContext
     private val alarmManager = appContext.getSystemService(AlarmManager::class.java)
 
-    fun scheduleNext() {
+    fun scheduleNext(delayMs: Long = BACKGROUND_REFRESH_MS) {
         alarmManager.setWindow(
             AlarmManager.ELAPSED_REALTIME_WAKEUP,
-            SystemClock.elapsedRealtime() + BACKGROUND_REFRESH_MS,
+            SystemClock.elapsedRealtime() + delayMs,
             REFRESH_WINDOW_MS,
             pendingIntent(),
         )
@@ -34,9 +34,10 @@ class UsageRefreshScheduler(context: Context) {
         )
     }
 
-    private companion object {
+    companion object {
+        const val IDLE_REFRESH_MS = 15 * 60_000L
         // Background polls wake the radio; the open app still refreshes every CACHE_TTL_MS.
-        const val BACKGROUND_REFRESH_MS = 5 * 60_000L
-        const val REFRESH_WINDOW_MS = 60_000L
+        private const val BACKGROUND_REFRESH_MS = 5 * 60_000L
+        private const val REFRESH_WINDOW_MS = 60_000L
     }
 }

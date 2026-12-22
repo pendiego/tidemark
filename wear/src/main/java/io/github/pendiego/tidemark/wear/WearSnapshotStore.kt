@@ -43,8 +43,8 @@ data class WearSnapshot(
     fun isStale(nowMs: Long): Boolean = !hasUsage || nowMs - updatedAt > STALE_AFTER_MS
 }
 
-// Matches the phone's 15 min heartbeat plus slack for a deferred background refresh.
-const val STALE_AFTER_MS = 20 * 60_000L
+// Heartbeat every 15-25 min, not urgent, and Android may delay it.
+const val STALE_AFTER_MS = 45 * 60_000L
 
 /** Sentinel for a countdown whose window is due to reset; mapped to a string resource where shown. */
 const val RESET_AWAITING = "awaiting"

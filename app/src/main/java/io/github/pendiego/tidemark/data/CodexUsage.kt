@@ -26,6 +26,10 @@ data class CodexUsage(
     }
 }
 
+/** 0 for a window that has not started: the API then reports now plus the whole window, which moves on every poll. */
+internal fun startedResetAt(resetAt: Long, resetAfterSeconds: Long, limitSeconds: Long): Long =
+    if (limitSeconds > 0 && resetAfterSeconds >= limitSeconds - 60) 0L else resetAt
+
 /** Latest Codex usage of one account, shown on the phone and synced to the watch. */
 class CodexRepository(context: Context, accountId: String) {
     private val prefs = context.applicationContext.getSharedPreferences("codex_usage_$accountId", Context.MODE_PRIVATE)
@@ -96,7 +100,7 @@ class CodexAccount(context: Context, accountId: String) {
 
     private data class Credentials(val access: String, val refresh: String, val accountId: String, val expiresAtMs: Long)
 
-    fun isSignedIn(): Boolean = read() != null
+    fun isSignedIn(): Boolean = vault.hasReadableToken()
 
     // Same lock as refresh: a sign-out during an in-flight refresh waits for it, then wins,
     // instead of being undone when the refresh stores its new tokens.
@@ -245,8 +249,20 @@ object CodexApi {
             hasUsage = primary != null || secondary != null,
             fiveHourPercent = primary.percent(),
             sevenDayPercent = secondary.percent(),
-            fiveHourResetAt = primary?.optLong("reset_at") ?: 0L,
-            sevenDayResetAt = secondary?.optLong("reset_at") ?: 0L,
+            fiveHourResetAt = primary?.let {
+                startedResetAt(
+                    it.optLong("reset_at"),
+                    it.optLong("reset_after_seconds"),
+                    it.optLong("limit_window_seconds"),
+                )
+            } ?: 0L,
+            sevenDayResetAt = secondary?.let {
+                startedResetAt(
+                    it.optLong("reset_at"),
+                    it.optLong("reset_after_seconds"),
+                    it.optLong("limit_window_seconds"),
+                )
+            } ?: 0L,
             planType = o.optString("plan_type"),
             error = "",
         )

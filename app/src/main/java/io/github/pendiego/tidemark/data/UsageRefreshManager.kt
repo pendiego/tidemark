@@ -7,6 +7,7 @@ import io.github.pendiego.tidemark.R
 import io.github.pendiego.tidemark.pace
 import io.github.pendiego.tidemark.widget.UsageWidgetProvider
 import io.github.pendiego.tidemark.windows
+import kotlin.concurrent.thread
 
 class UsageRefreshManager(
     context: Context,
@@ -70,14 +71,16 @@ class UsageRefreshManager(
 
     private fun refresh(accounts: List<Account>, force: Boolean) {
         try {
-            accounts.forEach { account ->
-                runCatching {
-                    when (account.provider) {
-                        Provider.Claude -> refreshClaude(account, force)
-                        Provider.Codex -> CodexRefresher(appContext, account).refreshIfStale(force)
+            accounts.map { account ->
+                thread {
+                    runCatching {
+                        when (account.provider) {
+                            Provider.Claude -> refreshClaude(account, force)
+                            Provider.Codex -> CodexRefresher(appContext, account).refreshIfStale(force)
+                        }
                     }
                 }
-            }
+            }.forEach { it.join() }
         } finally {
             publish()
             runCatching { alertPace(accounts) }.onFailure { Log.w("UsageRefresh", "Pace alert failed", it) }
