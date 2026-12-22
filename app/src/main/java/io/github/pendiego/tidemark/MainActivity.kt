@@ -11,8 +11,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +56,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -396,8 +406,20 @@ private fun TidemarkApp(
                         isRefreshing = isRefreshing,
                         onRefresh = refresh,
                     )
-                    Box(modifier = Modifier.weight(1f)) {
-                        when (tab) {
+                    // The content follows the tab bar's pill: a later tab comes in from the pill's side.
+                    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                    val slide = with(LocalDensity.current) { 24.dp.roundToPx() } * if (rtl) -1 else 1
+                    AnimatedContent(
+                        targetState = tab,
+                        modifier = Modifier.weight(1f),
+                        transitionSpec = {
+                            val offset = if (targetState > initialState) slide else -slide
+                            (slideInHorizontally(tween(220, easing = TideEasing)) { offset } + fadeIn(tween(220))) togetherWith
+                                (slideOutHorizontally(tween(220, easing = TideEasing)) { -offset } + fadeOut(tween(90)))
+                        },
+                        label = "tab",
+                    ) { shownTab ->
+                        when (shownTab) {
                             PhoneTab.Usage -> UsageScreen(
                                 accounts = accounts,
                                 isRefreshing = isRefreshing,
@@ -637,7 +659,11 @@ private fun AppHeader(showRefresh: Boolean, isRefreshing: Boolean, onRefresh: ()
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Wordmark()
-        if (showRefresh) {
+        AnimatedVisibility(
+            visible = showRefresh,
+            enter = fadeIn(tween(150)) + scaleIn(tween(150), initialScale = 0.9f),
+            exit = fadeOut(tween(90)),
+        ) {
             val description = stringResource(R.string.usage_refresh_action)
             IconButton(
                 onClick = onRefresh,

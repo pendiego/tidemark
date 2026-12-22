@@ -3,11 +3,18 @@ package io.github.pendiego.tidemark
 import android.content.Context
 import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -48,6 +56,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -72,6 +81,7 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 internal fun UsageScreen(
     accounts: List<AccountUsage>,
@@ -91,11 +101,28 @@ internal fun UsageScreen(
     BackHandler(enabled = detail != null) { onOpenDetail(null) }
     val listScroll = rememberScrollState()
 
-    Crossfade(targetState = detail?.account?.id, animationSpec = tween(200), label = "usage") { id ->
-        val shown = accounts.firstOrNull { it.account.id == id }
-        when {
-            id == null -> OverviewList(accounts, isRefreshing, now, tide, listScroll, onOpenDetail, onRefresh, onReconnect, onConnect)
-            shown != null -> Detail(shown, isRefreshing, now, onBack = { onOpenDetail(null) })
+    // A card grows into its detail. The clip keeps the transition overlay off the header.
+    SharedTransitionLayout(Modifier.clipToBounds()) {
+        AnimatedContent(
+            targetState = detail?.account?.id,
+            transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(200)) },
+            label = "usage",
+        ) { id ->
+            val bounds: @Composable (String) -> Modifier = { key ->
+                Modifier.sharedBounds(
+                    rememberSharedContentState(key),
+                    this@AnimatedContent,
+                    resizeMode = SharedTransitionScope.ResizeMode.ScaleToBounds(ContentScale.FillWidth, Alignment.TopCenter),
+                    clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(16.dp)),
+                )
+            }
+            val shown = accounts.firstOrNull { it.account.id == id }
+            when {
+                id == null -> OverviewList(accounts, isRefreshing, now, tide, bounds, listScroll, onOpenDetail, onRefresh, onReconnect, onConnect)
+                shown != null -> Box(bounds(shown.account.id).fillMaxSize().background(Bg)) {
+                    Detail(shown, isRefreshing, now, onBack = { onOpenDetail(null) })
+                }
+            }
         }
     }
 }
@@ -120,6 +147,7 @@ private fun OverviewList(
     isRefreshing: Boolean,
     now: Long,
     tide: TideMotion,
+    bounds: @Composable (String) -> Modifier,
     scroll: ScrollState,
     onOpenDetail: (String?) -> Unit,
     onRefresh: () -> Unit,
@@ -155,7 +183,7 @@ private fun OverviewList(
                 }
             }
             accounts.forEach { usage ->
-                AccountCard(usage, now, tide, onOpen = { onOpenDetail(usage.account.id) }, onReconnect = { onReconnect(usage.account) })
+                AccountCard(usage, now, tide, bounds(usage.account.id), onOpen = { onOpenDetail(usage.account.id) }, onReconnect = { onReconnect(usage.account) })
             }
             if (accounts.any { it.signedIn && it.hasUsage }) {
                 Text(stringResource(R.string.tank_legend), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
@@ -173,14 +201,14 @@ private fun OverviewList(
 }
 
 @Composable
-private fun AccountCard(usage: AccountUsage, now: Long, tide: TideMotion, onOpen: () -> Unit, onReconnect: () -> Unit) {
+private fun AccountCard(usage: AccountUsage, now: Long, tide: TideMotion, bounds: Modifier, onOpen: () -> Unit, onReconnect: () -> Unit) {
     val opens = usage.signedIn && usage.hasUsage
     val modifier = if (opens) {
         Modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onOpen)
     } else {
         Modifier
     }
-    PaperCard(modifier) {
+    PaperCard(bounds.then(modifier)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BrandIcon(usage.account.provider.icon)
