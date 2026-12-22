@@ -68,5 +68,14 @@ class UsagePresentationTest {
         assertEquals(runsOut.account, overview(listOf(high, runsOut), now).account)
         assertEquals(Overview(UsageLevel.Ok, null), overview(listOf(usage("off", 100, hasUsage = false)), now))
     }
+
+    @Test
+    fun worstPercentTakesTheFullestRunningWindowOfAnyAccount() {
+        val now = start + 9_000
+        assertEquals(72, worstPercent(listOf(usage("a", 40), usage("b", 72)), now))
+        assertEquals(40, worstPercent(listOf(usage("old", 95, resetAt = now - 1), usage("new", 40)), now))
+        assertEquals(null, worstPercent(listOf(usage("off", 100, hasUsage = false)), now))
+        assertEquals(null, worstPercent(emptyList(), now))
+    }
 }
 

@@ -41,14 +41,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalContext
@@ -71,7 +68,6 @@ import io.github.pendiego.tidemark.data.UsageSample
 import io.github.pendiego.tidemark.data.dailySpend
 import io.github.pendiego.tidemark.data.windowCurve
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
@@ -85,13 +81,9 @@ internal fun UsageScreen(
     onRefresh: () -> Unit,
     onReconnect: (Account) -> Unit,
     onConnect: (Provider) -> Unit,
+    now: Long,
+    tide: TideMotion,
 ) {
-    val now by produceState(Instant.now().epochSecond) {
-        while (true) {
-            value = Instant.now().epochSecond
-            delay(30_000)
-        }
-    }
     val detail = accounts.firstOrNull { it.account.id == detailId && it.signedIn && it.hasUsage }
     LaunchedEffect(detailId, detail == null) {
         if (detailId != null && detail == null) onOpenDetail(null)
@@ -102,7 +94,7 @@ internal fun UsageScreen(
     Crossfade(targetState = detail?.account?.id, animationSpec = tween(200), label = "usage") { id ->
         val shown = accounts.firstOrNull { it.account.id == id }
         when {
-            id == null -> OverviewList(accounts, isRefreshing, now, listScroll, onOpenDetail, onRefresh, onReconnect, onConnect)
+            id == null -> OverviewList(accounts, isRefreshing, now, tide, listScroll, onOpenDetail, onRefresh, onReconnect, onConnect)
             shown != null -> Detail(shown, isRefreshing, now, onBack = { onOpenDetail(null) })
         }
     }
@@ -127,6 +119,7 @@ private fun OverviewList(
     accounts: List<AccountUsage>,
     isRefreshing: Boolean,
     now: Long,
+    tide: TideMotion,
     scroll: ScrollState,
     onOpenDetail: (String?) -> Unit,
     onRefresh: () -> Unit,
@@ -162,7 +155,7 @@ private fun OverviewList(
                 }
             }
             accounts.forEach { usage ->
-                AccountCard(usage, now, onOpen = { onOpenDetail(usage.account.id) }, onReconnect = { onReconnect(usage.account) })
+                AccountCard(usage, now, tide, onOpen = { onOpenDetail(usage.account.id) }, onReconnect = { onReconnect(usage.account) })
             }
             if (accounts.any { it.signedIn && it.hasUsage }) {
                 Text(stringResource(R.string.tank_legend), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
@@ -180,7 +173,7 @@ private fun OverviewList(
 }
 
 @Composable
-private fun AccountCard(usage: AccountUsage, now: Long, onOpen: () -> Unit, onReconnect: () -> Unit) {
+private fun AccountCard(usage: AccountUsage, now: Long, tide: TideMotion, onOpen: () -> Unit, onReconnect: () -> Unit) {
     val opens = usage.signedIn && usage.hasUsage
     val modifier = if (opens) {
         Modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onOpen)
@@ -213,7 +206,7 @@ private fun AccountCard(usage: AccountUsage, now: Long, onOpen: () -> Unit, onRe
                 }
 
                 else -> {
-                    Windows(usage, now)
+                    Windows(usage, now, tide)
                     usage.windows
                         .mapNotNull { window -> (window.pace(now) as? Pace.RunsOut)?.let { window to it.at } }
                         .minByOrNull { it.second }
@@ -253,20 +246,20 @@ private fun ErrorText(error: String) {
 }
 
 @Composable
-private fun Windows(usage: AccountUsage, now: Long) {
+private fun Windows(usage: AccountUsage, now: Long, tide: TideMotion) {
     if (LocalDensity.current.fontScale >= 1.3f) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            usage.windows.forEach { WindowColumn(it, now, Modifier.fillMaxWidth()) }
+            usage.windows.forEach { WindowColumn(it, now, tide, Modifier.fillMaxWidth()) }
         }
     } else {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            usage.windows.forEach { WindowColumn(it, now, Modifier.weight(1f)) }
+            usage.windows.forEach { WindowColumn(it, now, tide, Modifier.weight(1f)) }
         }
     }
 }
 
 @Composable
-private fun WindowColumn(window: WindowUsage, now: Long, modifier: Modifier) {
+private fun WindowColumn(window: WindowUsage, now: Long, tide: TideMotion, modifier: Modifier) {
     val context = LocalContext.current
     val label = stringResource(window.kind.label)
     val elapsed = window.elapsed(now)
@@ -290,7 +283,7 @@ private fun WindowColumn(window: WindowUsage, now: Long, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(modifier = Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TideTank(window, elapsed)
+            TideTank(window, elapsed, tide)
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(label, style = MaterialTheme.typography.bodyMedium, color = MutedInk)
@@ -317,8 +310,8 @@ private fun windowColor(window: WindowUsage): Color = when {
 }
 
 @Composable
-private fun TideTank(window: WindowUsage, elapsed: Float?) {
-    val level by animateFloatAsState(window.percent / 100f, tween(300), label = "level")
+private fun TideTank(window: WindowUsage, elapsed: Float?, tide: TideMotion) {
+    val level by animateFloatAsState(window.percent / 100f, tween(900, easing = TideEasing), label = "level")
     val track = SurfaceWarm
     val water = windowColor(window)
     val mark = Ink
@@ -326,26 +319,13 @@ private fun TideTank(window: WindowUsage, elapsed: Float?) {
     Canvas(Modifier.size(width = 40.dp, height = 72.dp)) {
         clipPath(roundedPath(8.dp.toPx())) {
             drawRect(track)
-            if (level >= 1f) {
+            val shown = level * tide.rise.value
+            if (shown >= 1f) {
                 drawRect(water)
-            } else if (level > 0f) {
-                val top = size.height - maxOf(level * size.height, 4.dp.toPx())
-                val half = 10.dp.toPx()
-                val control = 4.dp.toPx()
-                val wave = Path().apply {
-                    moveTo(0f, top)
-                    var x = 0f
-                    var direction = -1f
-                    while (x < size.width) {
-                        relativeQuadraticTo(half / 2, control * direction, half, 0f)
-                        x += half
-                        direction = -direction
-                    }
-                    lineTo(x, size.height)
-                    lineTo(0f, size.height)
-                    close()
-                }
-                drawPath(wave, water)
+            } else if (shown > 0f) {
+                val top = size.height - maxOf(shown * size.height, 4.dp.toPx())
+                val amplitude = 2.dp.toPx() + 2.5.dp.toPx() * tide.swell.value
+                drawWater(water, top, amplitude, 20.dp.toPx(), tide.phase.value)
             }
         }
         if (elapsed != null) {
@@ -356,10 +336,6 @@ private fun TideTank(window: WindowUsage, elapsed: Float?) {
             drawLine(mark, from, to, strokeWidth = 2.dp.toPx())
         }
     }
-}
-
-private fun DrawScope.roundedPath(radius: Float) = Path().apply {
-    addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radius)))
 }
 
 @Composable

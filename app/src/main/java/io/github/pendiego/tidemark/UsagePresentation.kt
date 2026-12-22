@@ -90,6 +90,13 @@ internal fun overview(usages: List<AccountUsage>, now: Long): Overview {
     return result
 }
 
+/** The fullest window still running, for the Usage tab icon; null when no account has one. */
+internal fun worstPercent(usages: List<AccountUsage>, now: Long): Int? = usages
+    .filter { it.hasUsage }
+    .flatMap { it.windows }
+    .filterNot { it.resetAt in 1..now }
+    .maxOfOrNull { it.percent }
+
 internal fun isToday(epochSeconds: Long, now: Long): Boolean {
     val zone = ZoneId.systemDefault()
     return Instant.ofEpochSecond(epochSeconds).atZone(zone).toLocalDate() ==

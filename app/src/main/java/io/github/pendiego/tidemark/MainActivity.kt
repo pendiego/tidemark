@@ -43,6 +43,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -94,6 +95,7 @@ import java.io.IOException
 import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import java.time.Instant
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -359,6 +361,14 @@ private fun TidemarkApp(
         }
     }
 
+    val now by produceState(Instant.now().epochSecond) {
+        while (true) {
+            value = Instant.now().epochSecond
+            delay(30_000)
+        }
+    }
+    // Held here so the water does not rise from zero again on a tab change or on leaving a detail.
+    val tide = rememberTideMotion(isRefreshing, accounts.flatMap { usage -> usage.windows.map { it.percent } })
     val refresh: () -> Unit = { scope.launch { refreshUsage(force = true) } }
     val reconnect: (Account) -> Unit = { openSignIn(it.provider, it) }
 
@@ -384,6 +394,8 @@ private fun TidemarkApp(
                                 onRefresh = refresh,
                                 onReconnect = reconnect,
                                 onConnect = { openSignIn(it, null) },
+                                now = now,
+                                tide = tide,
                             )
 
                             PhoneTab.Accounts -> AccountsScreen(
