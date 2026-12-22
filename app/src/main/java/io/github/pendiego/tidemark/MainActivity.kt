@@ -11,22 +11,29 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -38,6 +45,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -54,6 +62,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -61,6 +70,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -127,8 +137,8 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class PhoneTab(@StringRes val labelRes: Int, val icon: ImageVector) {
-    Usage(R.string.nav_usage, AppIcons.Usage),
+private enum class PhoneTab(@StringRes val labelRes: Int, val icon: ImageVector?) {
+    Usage(R.string.nav_usage, null), // drawn by TideIcon
     Accounts(R.string.nav_accounts, AppIcons.Accounts),
     Settings(R.string.nav_settings, AppIcons.Settings),
 }
@@ -377,7 +387,9 @@ private fun TidemarkApp(
             modifier = Modifier.fillMaxSize(),
             color = Bg,
         ) {
-            Box(modifier = Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+            // No bottom inset here: the content scrolls under the floating tab bar, down to the screen edge.
+            val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+            Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(insets), contentAlignment = Alignment.TopCenter) {
                 Column(modifier = Modifier.widthIn(max = 600.dp).fillMaxSize()) {
                     AppHeader(
                         showRefresh = tab == PhoneTab.Usage && accounts.any { it.signedIn },
@@ -451,14 +463,17 @@ private fun TidemarkApp(
                             )
                         }
                     }
-                    BottomNav(
-                        selected = tab,
-                        onSelect = {
-                            if (it == PhoneTab.Usage) detailId = null
-                            tab = it
-                        },
-                    )
                 }
+                BottomNav(
+                    selected = tab,
+                    worstPercent = worstPercent(accounts, now),
+                    tide = tide,
+                    onSelect = {
+                        if (it == PhoneTab.Usage) detailId = null
+                        tab = it
+                    },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
 
                 if (showClaudeSheet) {
                     AppSheet(onDismiss = { showClaudeSheet = false }) {
@@ -643,46 +658,59 @@ private fun AppHeader(showRefresh: Boolean, isRefreshing: Boolean, onRefresh: ()
 }
 
 @Composable
-private fun BottomNav(selected: PhoneTab, onSelect: (PhoneTab) -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().background(Bg)) {
-        HorizontalRule()
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
+private fun BottomNav(
+    selected: PhoneTab,
+    worstPercent: Int?,
+    tide: TideMotion,
+    onSelect: (PhoneTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    // Above 1.3x "Accounts" no longer fits its slot.
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
+        Surface(
+            modifier = modifier
+                .navigationBarsPadding()
                 .padding(horizontal = 16.dp)
-                .padding(top = 8.dp, bottom = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(bottom = NavBarMargin)
+                .widthIn(max = 328.dp),
+            shape = CircleShape,
+            color = SurfaceWarm,
+            border = BorderStroke(1.dp, PaperLine),
+            shadowElevation = 6.dp,
         ) {
-            PhoneTab.entries.forEach { tab ->
-                val active = tab == selected
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 64.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .selectable(selected = active, role = Role.Tab, onClick = { onSelect(tab) }),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Icon(
-                        imageVector = tab.icon,
-                        contentDescription = null,
-                        tint = if (active) AccentActive else MutedInk,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(tab.labelRes),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (active) Ink else MutedInk,
-                    )
-                    if (active) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(width = 24.dp, height = 3.dp)
-                                .clip(CircleShape)
-                                .background(Accent),
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup()
+                    .padding(4.dp)
+                    .slidingPill(selected.ordinal, PhoneTab.entries.size, gap = 0.dp, corner = 40.dp),
+            ) {
+                PhoneTab.entries.forEach { tab ->
+                    val active = tab == selected
+                    val iconTint by animateColorAsState(if (active) AccentActive else MutedInk, tween(200), label = "navIcon")
+                    val textColor by animateColorAsState(if (active) Ink else MutedInk, tween(200), label = "navText")
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 56.dp)
+                            .clip(CircleShape)
+                            .selectable(selected = active, role = Role.Tab, onClick = { onSelect(tab) }),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        val icon = tab.icon
+                        if (icon == null) {
+                            TideIcon(worstPercent, iconTint, tide)
+                        } else {
+                            Icon(imageVector = icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(24.dp))
+                        }
+                        Text(
+                            text = stringResource(tab.labelRes),
+                            modifier = Modifier.padding(top = 2.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = textColor,
+                            maxLines = 1,
                         )
                     }
                 }

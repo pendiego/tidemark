@@ -9,6 +9,17 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.res.stringResource
 import io.github.pendiego.tidemark.data.Provider
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -148,7 +159,6 @@ private fun strokeIcon(
 internal object AppIcons {
     val Back = strokeIcon("Back", "m15 5-7 7 7 7")
     val More = strokeIcon("More", circlePath(5f, 12f, 1f), circlePath(12f, 12f, 1f), circlePath(19f, 12f, 1f))
-    val Usage = strokeIcon("Usage", "M5 20V13M12 20V4M19 20V9")
     val Accounts = strokeIcon("Accounts", circlePath(12f, 8f, 3.5f), "M5 21v-2a7 7 0 0 1 14 0v2")
     val Settings = strokeIcon(
         "Settings",
@@ -173,6 +183,38 @@ internal object AppIcons {
         "Link",
         "m9 15 6-6M10 6l2-2a5 5 0 0 1 7 7l-2 2M14 18l-2 2a5 5 0 0 1-7-7l2-2",
     )
+}
+
+internal val NavBarHeight = 64.dp
+internal val NavBarMargin = 12.dp
+
+/** Bottom padding that lets the last item of a screen scroll clear of the floating tab bar. */
+@Composable
+internal fun bottomBarSpace(): Dp =
+    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + NavBarHeight + NavBarMargin + 24.dp
+
+/** Draws one highlight behind a row of [count] equal slots and slides it to the [selected] one. */
+@Composable
+internal fun Modifier.slidingPill(selected: Int, count: Int, gap: Dp, corner: Dp): Modifier {
+    val position by animateFloatAsState(selected.toFloat(), tideSpring(), label = "pill")
+    val fill = SurfaceCream
+    val line = MutedInk
+    return drawBehind {
+        val space = gap.toPx()
+        val width = (size.width - space * (count - 1)) / count
+        val slot = if (layoutDirection == LayoutDirection.Rtl) count - 1 - position else position
+        val x = slot * (width + space)
+        val radius = minOf(corner.toPx(), size.height / 2)
+        val stroke = 1.dp.toPx()
+        drawRoundRect(fill, Offset(x, 0f), Size(width, size.height), CornerRadius(radius))
+        drawRoundRect(
+            color = line,
+            topLeft = Offset(x + stroke / 2, stroke / 2),
+            size = Size(width - stroke, size.height - stroke),
+            cornerRadius = CornerRadius(radius - stroke / 2),
+            style = Stroke(stroke),
+        )
+    }
 }
 
 @Composable

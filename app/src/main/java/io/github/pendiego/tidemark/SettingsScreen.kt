@@ -35,7 +35,7 @@ internal fun SettingsScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp)
-            .padding(top = 8.dp, bottom = 24.dp),
+            .padding(top = 8.dp, bottom = bottomBarSpace()),
         verticalArrangement = Arrangement.spacedBy(32.dp),
     ) {
         Text(

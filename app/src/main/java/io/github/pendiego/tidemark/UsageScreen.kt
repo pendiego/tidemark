@@ -107,7 +107,7 @@ private fun ScreenColumn(scroll: ScrollState, content: @Composable ColumnScope.(
             .fillMaxSize()
             .verticalScroll(scroll)
             .padding(horizontal = 24.dp)
-            .padding(top = 8.dp, bottom = 24.dp),
+            .padding(top = 8.dp, bottom = bottomBarSpace()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         content = content,
     )
