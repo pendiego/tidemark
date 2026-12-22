@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Tidemark</string>
-    <string name="tile_label">Uso de Claude e Codex</string>
+    <string name="tile_label">Limites de uso</string>
     <string name="complication_claude">Uso do Claude</string>
     <string name="complication_codex">Uso do Codex</string>
 
@@ -8,6 +8,7 @@
     <string name="renewal_awaiting">Aguardando renovação</string>
     <string name="window_5h">5 horas</string>
     <string name="window_7d">7 dias</string>
+    <string name="window_month">Mês</string>
 
     <string name="wear_stale">Dados desatualizados</string>
     <string name="wear_settings_click_label">Ajustes do relógio</string>
@@ -27,7 +28,6 @@
 
     <string name="tile_setup_phone">Configure no telefone.</string>
     <string name="tile_open_phone">Abra o app no telefone</string>
-    <string name="tile_claude_missing">Claude · configure no telefone</string>
 
     <string name="complication_description">%1$s: 5 horas em %2$d por cento, 7 dias em %3$d por cento</string>
     <string name="complication_set_up">%1$s: configure no telefone</string>
@@ -36,4 +36,5 @@
     <string name="notification_channel_renewal">Renovação de limite</string>
     <string name="notification_renewed_5h">Limite de 5 horas renovado. Você tinha usado %1$d%%.</string>
     <string name="notification_renewed_7d">Limite de 7 dias renovado. Você tinha usado %1$d%%.</string>
+    <string name="notification_renewed_month">Limite do mês renovado. Você tinha usado %1$d%%.</string>
 </resources>

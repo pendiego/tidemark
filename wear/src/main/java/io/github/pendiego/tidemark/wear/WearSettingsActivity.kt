@@ -44,14 +44,14 @@ class WearSettingsActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         store = WearSnapshotStore(this)
         sync = WearPreferenceSync(this)
-        if (!store.read().hasUsage) WearSnapshotRequester(this).request()
+        if (!store.readAccounts().any { it.hasUsage }) WearSnapshotRequester(this).request()
         render()
     }
 
     private fun render() {
         setContent {
             WearSettingsScreen(
-                snapshot = store.read(),
+                preferences = store.preferences(),
                 syncStatus = stringResource(syncStatus),
                 onTileShowsSevenDayChange = { enabled ->
                     updatePreferences(tileShowsSevenDay = enabled)
@@ -67,7 +67,7 @@ class WearSettingsActivity : ComponentActivity() {
         tileShowsSevenDay: Boolean? = null,
         highUsageAlertsEnabled: Boolean? = null,
     ) {
-        val current = store.read()
+        val current = store.preferences()
         val next = store.updatePreferences(
             tileShowsSevenDay = tileShowsSevenDay ?: current.tileShowsSevenDay,
             highUsageAlertsEnabled = highUsageAlertsEnabled ?: current.highUsageAlertsEnabled,
@@ -90,7 +90,7 @@ class WearSettingsActivity : ComponentActivity() {
 
 @Composable
 private fun WearSettingsScreen(
-    snapshot: WearSnapshot,
+    preferences: WearPreferences,
     syncStatus: String,
     onTileShowsSevenDayChange: (Boolean) -> Unit,
     onHighUsageAlertsChange: (Boolean) -> Unit,
@@ -124,7 +124,7 @@ private fun WearSettingsScreen(
                     SettingRow(
                         name = stringResource(R.string.wear_setting_seven_day),
                         help = stringResource(R.string.wear_setting_seven_day_help),
-                        checked = snapshot.tileShowsSevenDay,
+                        checked = preferences.tileShowsSevenDay,
                         onCheckedChange = onTileShowsSevenDayChange,
                     )
                 }
@@ -132,7 +132,7 @@ private fun WearSettingsScreen(
                     SettingRow(
                         name = stringResource(R.string.wear_setting_alerts),
                         help = stringResource(R.string.wear_setting_alerts_help),
-                        checked = snapshot.highUsageAlertsEnabled,
+                        checked = preferences.highUsageAlertsEnabled,
                         onCheckedChange = onHighUsageAlertsChange,
                     )
                 }

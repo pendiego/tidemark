@@ -8,13 +8,13 @@ class WearPreferenceSync(context: Context) {
     private val appContext = context.applicationContext
 
     fun publish(
-        snapshot: WearSnapshot,
+        preferences: WearPreferences,
         onSuccess: () -> Unit = {},
         onFailure: () -> Unit = {},
     ) {
         val request = PutDataMapRequest.create(PATH_USAGE_PREFERENCES).apply {
-            dataMap.putBoolean(WearSnapshotStore.KEY_TILE_SHOWS_SEVEN_DAY, snapshot.tileShowsSevenDay)
-            dataMap.putBoolean(WearSnapshotStore.KEY_HIGH_USAGE_ALERTS, snapshot.highUsageAlertsEnabled)
+            dataMap.putBoolean(WearSnapshotStore.KEY_TILE_SHOWS_SEVEN_DAY, preferences.tileShowsSevenDay)
+            dataMap.putBoolean(WearSnapshotStore.KEY_HIGH_USAGE_ALERTS, preferences.highUsageAlertsEnabled)
             dataMap.putLong(WearSnapshotStore.KEY_UPDATED_AT, System.currentTimeMillis())
         }.asPutDataRequest().setUrgent()
 

@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Tidemark</string>
-    <string name="tile_label">Claude and Codex usage</string>
+    <string name="tile_label">Usage limits</string>
     <string name="complication_claude">Claude usage</string>
     <string name="complication_codex">Codex usage</string>
 
@@ -8,6 +8,7 @@
     <string name="renewal_awaiting">Waiting for reset</string>
     <string name="window_5h">5 hours</string>
     <string name="window_7d">7 days</string>
+    <string name="window_month">Month</string>
 
     <string name="wear_stale">Data out of date</string>
     <string name="wear_settings_click_label">Watch settings</string>
@@ -27,7 +28,6 @@
 
     <string name="tile_setup_phone">Set up on your phone.</string>
     <string name="tile_open_phone">Open the app on your phone</string>
-    <string name="tile_claude_missing">Claude · set up on your phone</string>
 
     <string name="complication_description">%1$s: 5 hours at %2$d percent, 7 days at %3$d percent</string>
     <string name="complication_set_up">%1$s: set up on your phone</string>
@@ -36,4 +36,5 @@
     <string name="notification_channel_renewal">Limit renewal</string>
     <string name="notification_renewed_5h">5-hour limit renewed. You had used %1$d%%.</string>
     <string name="notification_renewed_7d">7-day limit renewed. You had used %1$d%%.</string>
+    <string name="notification_renewed_month">Monthly limit renewed. You had used %1$d%%.</string>
 </resources>

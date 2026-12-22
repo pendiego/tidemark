@@ -169,10 +169,7 @@ private fun WearMainScreen(
             val account = accounts.getOrNull(page)
             Box(modifier = Modifier.fillMaxSize()) {
                 if (account != null && account.hasUsage) {
-                    UsageRings(
-                        fiveHourPercent = account.fiveHourPercent,
-                        sevenDayPercent = account.sevenDayPercent,
-                    )
+                    UsageRings(percentages = account.windows.map { it.percent })
                 }
                 Column(
                     modifier = Modifier
@@ -189,36 +186,35 @@ private fun WearMainScreen(
                             .fillMaxWidth(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        val brandRes = if (account?.isCodex == true) R.drawable.ic_brand_codex else R.drawable.ic_brand_claude
-                        val tintBrand = account?.isCodex == true
+                        val provider = account?.provider
+                        val brandDrawable = brandRes(provider.orEmpty())
+                        val tintBrand = provider != null && provider != "claude"
                         when {
                             account == null -> UnconnectedContent(
                                 name = "Claude",
-                                brandRes = R.drawable.ic_brand_claude,
+                                brandRes = brandDrawable,
                                 tintBrand = false,
                                 title = stringResource(R.string.wear_connect_phone),
                                 body = stringResource(R.string.wear_configure_account),
                             )
                             account.hasUsage -> UsageContent(
                                 name = account.label,
-                                brandRes = brandRes,
+                                brandRes = brandDrawable,
                                 tintBrand = tintBrand,
-                                fiveHourPercent = account.fiveHourPercent,
-                                sevenDayPercent = account.sevenDayPercent,
-                                fiveHourReset = countdownLabel(account.fiveHourResetAt, "--", nowMs),
-                                sevenDayReset = countdownLabel(account.sevenDayResetAt, "--", nowMs),
+                                windows = account.windows,
+                                nowMs = nowMs,
                                 stale = account.isStale(nowMs),
                             )
                             account.signedIn -> UnconnectedContent(
                                 name = account.label,
-                                brandRes = brandRes,
+                                brandRes = brandDrawable,
                                 tintBrand = tintBrand,
                                 title = stringResource(R.string.wear_waiting_data),
                                 body = null,
                             )
                             else -> UnconnectedContent(
                                 name = account.label,
-                                brandRes = brandRes,
+                                brandRes = brandDrawable,
                                 tintBrand = tintBrand,
                                 title = stringResource(R.string.wear_connect_phone),
                                 body = stringResource(R.string.wear_configure_account),
@@ -239,51 +235,60 @@ private fun UsageContent(
     name: String,
     brandRes: Int,
     tintBrand: Boolean,
-    fiveHourPercent: Int,
-    sevenDayPercent: Int,
-    fiveHourReset: String,
-    sevenDayReset: String,
+    windows: List<WearWindow>,
+    nowMs: Long,
     stale: Boolean,
 ) {
+    val first = windows.firstOrNull()
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ProviderRow(name = name, brandRes = brandRes, tintBrand = tintBrand)
-        Text(
-            text = percentText(fiveHourPercent),
-            modifier = Modifier.padding(top = 2.dp),
-            color = WearAccent,
-            style = NumberStyle.copy(fontSize = 40.sp, fontWeight = FontWeight.SemiBold),
-            maxLines = 1,
-        )
-        resetLine(fiveHourReset)?.let {
+        if (first != null) {
             Text(
-                text = "5h · $it",
-                color = WearSecondaryText,
-                fontSize = 11.sp,
+                text = percentText(first.percent),
+                modifier = Modifier.padding(top = 2.dp),
+                color = WearAccent,
+                style = NumberStyle.copy(fontSize = 40.sp, fontWeight = FontWeight.SemiBold),
                 maxLines = 1,
             )
-        }
-        Row(
-            modifier = Modifier.padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(text = stringResource(R.string.window_7d), color = WearSecondaryText, fontSize = 13.sp)
-            Text(
-                text = "$sevenDayPercent%",
-                color = WearSurface,
-                style = NumberStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
-            )
-        }
-        resetLine(sevenDayReset)?.let {
-            Text(
-                text = it,
-                color = WearSecondaryText,
-                fontSize = 11.sp,
-                maxLines = 1,
-            )
+            resetLine(countdownLabel(first.resetAt, "--", nowMs))?.let {
+                Text(
+                    text = "${stringResource(windowLabel(first.kind))} · $it",
+                    color = WearSecondaryText,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                )
+            }
+            windows.drop(1).forEach { window ->
+                Row(
+                    modifier = Modifier.padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(windowLabel(window.kind)),
+                        color = WearSecondaryText,
+                        fontSize = 13.sp,
+                    )
+                    Text(
+                        text = "${window.percent}%",
+                        color = WearSurface,
+                        style = NumberStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                    )
+                }
+                if (windows.size == 2) {
+                    resetLine(countdownLabel(window.resetAt, "--", nowMs))?.let {
+                        Text(
+                            text = it,
+                            color = WearSecondaryText,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
         }
         if (stale) {
             Text(
@@ -366,17 +371,21 @@ private fun resetLine(countdown: String): String? = when (countdown) {
 private val NumberStyle = TextStyle(fontFeatureSettings = "tnum")
 
 @Composable
-private fun UsageRings(fiveHourPercent: Int, sevenDayPercent: Int) {
+private fun UsageRings(percentages: List<Int>) {
     Canvas(modifier = Modifier.fillMaxSize()) {
         val edge = 3.dp.toPx()
         val outerStroke = 8.dp.toPx()
         val innerStroke = 5.dp.toPx()
         val outerInset = edge + outerStroke / 2
         val innerInset = edge + outerStroke + 4.dp.toPx() + innerStroke / 2
-        drawUsageArc(WearTrack, 1f, outerInset, outerStroke)
-        drawUsageArc(WearAccent, fiveHourPercent / 100f, outerInset, outerStroke)
-        drawUsageArc(WearTrack, 1f, innerInset, innerStroke)
-        drawUsageArc(WearSurface, sevenDayPercent / 100f, innerInset, innerStroke)
+        percentages.getOrNull(0)?.let { percent ->
+            drawUsageArc(WearTrack, 1f, outerInset, outerStroke)
+            drawUsageArc(WearAccent, percent / 100f, outerInset, outerStroke)
+        }
+        percentages.getOrNull(1)?.let { percent ->
+            drawUsageArc(WearTrack, 1f, innerInset, innerStroke)
+            drawUsageArc(WearSurface, percent / 100f, innerInset, innerStroke)
+        }
     }
 }
 

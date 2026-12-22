@@ -21,7 +21,7 @@ import com.google.common.util.concurrent.ListenableFuture
 /** One reading of the Tile: a provider window and the ring it owns. */
 private data class TileReading(
     val name: String,
-    val icon: String,
+    val provider: String,
     val percent: Int,
     val window: String,
     val reset: String,
@@ -32,7 +32,7 @@ class UsageTileService : TileService() {
     override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
         return CallbackToFutureAdapter.getFuture { completer ->
             val store = WearSnapshotStore(this)
-            completer.set(buildTile(store.read(), store.readCodex()))
+            completer.set(buildTile(store.slots(), store.preferences()))
             "usage-tile"
         }
     }
@@ -44,6 +44,8 @@ class UsageTileService : TileService() {
                     .setVersion(RESOURCES_VERSION)
                     .addIdToImageMapping(ICON_CLAUDE, drawableImage(R.drawable.ic_brand_claude))
                     .addIdToImageMapping(ICON_CODEX, drawableImage(R.drawable.ic_brand_codex))
+                    .addIdToImageMapping(ICON_OPENCODE, drawableImage(R.drawable.ic_brand_opencode))
+                    .addIdToImageMapping(ICON_COPILOT, drawableImage(R.drawable.ic_brand_copilot))
                     .build(),
             )
             "usage-tile-resources"
@@ -57,43 +59,25 @@ class UsageTileService : TileService() {
             )
             .build()
 
-    private fun buildTile(snapshot: WearSnapshot, codex: CodexWear): TileBuilders.Tile =
+    private fun buildTile(accounts: List<WearAccount>, preferences: WearPreferences): TileBuilders.Tile =
         TileBuilders.Tile.Builder()
             .setResourcesVersion(RESOURCES_VERSION)
-            .setTileTimeline(TimelineBuilders.Timeline.fromLayoutElement(tileContent(snapshot, codex)))
+            .setTileTimeline(TimelineBuilders.Timeline.fromLayoutElement(tileContent(accounts, preferences)))
             // Data pushes call requestUpdate; this only keeps the locally computed countdown current.
             .setFreshnessIntervalMillis(5 * 60_000L)
             .build()
 
-    private fun tileContent(snapshot: WearSnapshot, codex: CodexWear): LayoutElement {
+    private fun tileContent(accounts: List<WearAccount>, preferences: WearPreferences): LayoutElement {
         val now = System.currentTimeMillis()
-        val showClaude = snapshot.hasUsage
-        val showCodex = codex.signedIn && codex.hasUsage
-        // Codex owns the inner ring once connected; otherwise Claude's week takes it (the Tile setting).
-        val readings = buildList {
-            if (showClaude) {
-                add(
-                    TileReading(
-                        "Claude", ICON_CLAUDE, snapshot.fiveHourPercent,
-                        getString(R.string.window_5h), snapshot.fiveHourReset(now), snapshot.isStale(now),
-                    ),
-                )
-            }
-            if (showCodex) {
-                add(
-                    TileReading(
-                        "Codex", ICON_CODEX, codex.fiveHourPercent, getString(R.string.window_5h),
-                        countdownLabel(codex.fiveHourResetAt, "--", now), codex.isStale(now),
-                    ),
-                )
-            } else if (showClaude && snapshot.tileShowsSevenDay) {
-                add(
-                    TileReading(
-                        "Claude", ICON_CLAUDE, snapshot.sevenDayPercent, getString(R.string.window_7d),
-                        snapshot.sevenDayReset(now), stale = false,
-                    ),
-                )
-            }
+        val slots = accounts.filter { it.hasUsage }.take(2)
+        val readings = mutableListOf<TileReading>()
+        slots.forEach { account ->
+            val first = account.windows.firstOrNull() ?: return@forEach
+            readings += tileReading(account, first, now)
+        }
+        if (readings.size == 1 && preferences.tileShowsSevenDay) {
+            val account = slots.first()
+            account.windows.getOrNull(1)?.let { readings += tileReading(account, it, now) }
         }
 
         val root = LayoutElementBuilders.Box.Builder()
@@ -115,7 +99,7 @@ class UsageTileService : TileService() {
                 addContent(text(getString(R.string.tile_setup_phone), 15f, COLOR_SURFACE, LayoutElementBuilders.FONT_WEIGHT_MEDIUM))
                 addContent(text(getString(R.string.tile_open_phone), 12f, COLOR_SECONDARY_TEXT))
             }
-            1 -> singleReading(readings[0], claudeMissing = !showClaude)
+            1 -> singleReading(readings[0])
             else -> column(LayoutElementBuilders.HORIZONTAL_ALIGN_START, width = CONTENT_WIDTH) {
                 readings.forEachIndexed { index, reading ->
                     if (index > 0) addContent(divider())
@@ -125,6 +109,15 @@ class UsageTileService : TileService() {
         }
         return root.addContent(content).build()
     }
+
+    private fun tileReading(account: WearAccount, window: WearWindow, now: Long): TileReading = TileReading(
+        name = account.label,
+        provider = account.provider,
+        percent = window.percent,
+        window = getString(windowLabel(window.kind)),
+        reset = countdownLabel(window.resetAt, "--", now),
+        stale = account.isStale(now),
+    )
 
     /** Two readings: name left, percent right, window and countdown underneath. */
     private fun readingRow(reading: TileReading): LayoutElement =
@@ -148,14 +141,12 @@ class UsageTileService : TileService() {
         }
 
     /** One reading: everything centred with a large number. */
-    private fun singleReading(reading: TileReading, claudeMissing: Boolean): LayoutElement =
+    private fun singleReading(reading: TileReading): LayoutElement =
         column(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER) {
             addContent(brand(reading, 15f))
             addContent(percent(reading.percent, 40f))
             addContent(text(caption(reading), 12f, COLOR_SECONDARY_TEXT))
             if (reading.stale) addContent(text(getString(R.string.wear_stale), 10f, COLOR_META))
-            // Codex works without a Claude token; say Claude is not set up.
-            if (claudeMissing) addContent(text(getString(R.string.tile_claude_missing), 10f, COLOR_META))
         }
 
     private fun caption(reading: TileReading): String =
@@ -168,12 +159,12 @@ class UsageTileService : TileService() {
 
     private fun brand(reading: TileReading, size: Float): LayoutElement {
         val icon = LayoutElementBuilders.Image.Builder()
-            .setResourceId(reading.icon)
+            .setResourceId(reading.provider)
             .setWidth(dp(size + 2f))
             .setHeight(dp(size + 2f))
             .apply {
-                // The Codex mark is dark ink; it needs to read on the dark face.
-                if (reading.icon == ICON_CODEX) {
+                // Only Claude's mark is already light; the others are dark ink and need light tint.
+                if (reading.provider != ICON_CLAUDE) {
                     setColorFilter(LayoutElementBuilders.ColorFilter.Builder().setTint(argb(COLOR_SURFACE)).build())
                 }
             }
@@ -303,9 +294,11 @@ class UsageTileService : TileService() {
             .build()
 
     companion object {
-        private const val RESOURCES_VERSION = "8"
-        private const val ICON_CLAUDE = "brand_claude"
-        private const val ICON_CODEX = "brand_codex"
+        private const val RESOURCES_VERSION = "9"
+        private const val ICON_CLAUDE = "claude"
+        private const val ICON_CODEX = "codex"
+        private const val ICON_OPENCODE = "opencode"
+        private const val ICON_COPILOT = "copilot"
         private const val COLOR_BACKGROUND = 0xFF141413.toInt()
         private const val COLOR_ACCENT = 0xFFC96442.toInt()
         private const val COLOR_SURFACE = 0xFFFAF9F5.toInt()

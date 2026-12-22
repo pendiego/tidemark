@@ -32,26 +32,22 @@ internal data class ComplicationUsage(
     val fiveHourResetAt: Long,
 )
 
-internal fun claudeComplicationUsage(store: WearSnapshotStore): ComplicationUsage {
-    val s = store.read()
-    return ComplicationUsage(
-        name = "Claude",
-        icon = R.drawable.ic_brand_claude,
-        fiveHourPercent = s.fiveHourPercent.takeIf { s.hasUsage },
-        sevenDayPercent = s.sevenDayPercent.takeIf { s.hasUsage },
-        fiveHourResetAt = s.fiveHourResetAt,
-    )
-}
+internal fun claudeComplicationUsage(store: WearSnapshotStore): ComplicationUsage =
+    providerComplicationUsage(store.active("claude"), "Claude", R.drawable.ic_brand_claude)
 
-internal fun codexComplicationUsage(store: WearSnapshotStore): ComplicationUsage {
-    val c = store.readCodex()
-    val has = c.signedIn && c.hasUsage
+internal fun codexComplicationUsage(store: WearSnapshotStore): ComplicationUsage =
+    providerComplicationUsage(store.active("codex"), "Codex", R.drawable.ic_brand_codex)
+
+private fun providerComplicationUsage(account: WearAccount?, name: String, icon: Int): ComplicationUsage {
+    val has = account?.hasUsage == true
+    val fiveHour = account?.windows?.firstOrNull { it.kind == "5h" }
+    val sevenDay = account?.windows?.firstOrNull { it.kind == "7d" }
     return ComplicationUsage(
-        name = "Codex",
-        icon = R.drawable.ic_brand_codex,
-        fiveHourPercent = c.fiveHourPercent.takeIf { has },
-        sevenDayPercent = c.sevenDayPercent.takeIf { has },
-        fiveHourResetAt = c.fiveHourResetAt,
+        name = name,
+        icon = icon,
+        fiveHourPercent = fiveHour?.percent?.takeIf { has },
+        sevenDayPercent = sevenDay?.percent?.takeIf { has },
+        fiveHourResetAt = if (has) fiveHour?.resetAt ?: 0L else 0L,
     )
 }
 
@@ -87,8 +83,8 @@ abstract class UsageComplicationService : SuspendingComplicationDataSourceServic
     private fun build(type: ComplicationType, u: ComplicationUsage, tap: PendingIntent?): ComplicationData? {
         val percent = u.fiveHourPercent
         // The brand mark names the provider, so the short slots spend their few characters on numbers.
-        // Faces draw the mark as-is: the dark Codex mark needs light ink to read on a black face.
-        val mark = Icon.createWithResource(this, u.icon).apply { if (u.icon == R.drawable.ic_brand_codex) setTint(SURFACE) }
+        // Faces draw the mark as-is: only Claude's mark is light; dark marks need light ink on a black face.
+        val mark = Icon.createWithResource(this, u.icon).apply { if (u.icon != R.drawable.ic_brand_claude) setTint(SURFACE) }
         val icon = MonochromaticImage.Builder(mark).build()
         val percentText = text(percent?.let { "$it%" } ?: "--")
         val description = text(

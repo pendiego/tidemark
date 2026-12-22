@@ -39,11 +39,15 @@ class WearRenewalNotifier(context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val body = appContext.getString(
-            if (key.endsWith("_5h")) R.string.notification_renewed_5h else R.string.notification_renewed_7d,
+            when {
+                key.endsWith("_5h") -> R.string.notification_renewed_5h
+                key.endsWith("_7d") -> R.string.notification_renewed_7d
+                else -> R.string.notification_renewed_month
+            },
             data.getInt(KEY_PERCENT),
         )
         val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
-            .setSmallIcon(if (provider == "Codex") R.drawable.ic_brand_codex else R.drawable.ic_brand_claude)
+            .setSmallIcon(brandRes(provider.lowercase().substringBefore(' ')))
             // The round screen fits ~18 title characters: the account label goes in the title, the rest below.
             .setContentTitle(label)
             .setContentText(body)

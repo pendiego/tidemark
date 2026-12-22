@@ -2,8 +2,13 @@ package io.github.pendiego.tidemark.wear
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.annotation.StringRes
 import com.google.android.gms.wearable.DataMap
 import org.json.JSONArray
+import org.json.JSONObject
+
+/** One usage window as sent over `/accounts`. */
+data class WearWindow(val kind: String, val percent: Int, val resetAt: Long)
 
 /** The phone's view of one account, as sent over `/accounts`. */
 data class WearAccount(
@@ -11,37 +16,16 @@ data class WearAccount(
     val provider: String,
     val label: String,
     val active: Boolean,
+    val slotted: Boolean,
     val signedIn: Boolean,
     val hasUsage: Boolean,
-    val fiveHourPercent: Int,
-    val sevenDayPercent: Int,
-    val fiveHourResetAt: Long,
-    val sevenDayResetAt: Long,
+    val windows: List<WearWindow>,
     val updatedAt: Long,
 ) {
-    val isCodex: Boolean get() = provider == WearSnapshotStore.PROVIDER_CODEX
-
     fun isStale(nowMs: Long): Boolean = !hasUsage || nowMs - updatedAt > STALE_AFTER_MS
 }
 
-/** The active Claude account; Tile, complication and settings read only this. */
-data class WearSnapshot(
-    val fiveHourPercent: Int,
-    val sevenDayPercent: Int,
-    val hasUsage: Boolean,
-    val tileShowsSevenDay: Boolean,
-    val highUsageAlertsEnabled: Boolean,
-    /** When the phone last fetched this usage (epoch ms). */
-    val updatedAt: Long,
-    val fiveHourResetAt: Long = 0L,
-    val sevenDayResetAt: Long = 0L,
-) {
-    fun fiveHourReset(nowMs: Long): String = countdownLabel(fiveHourResetAt, "--", nowMs)
-
-    fun sevenDayReset(nowMs: Long): String = countdownLabel(sevenDayResetAt, "--", nowMs)
-
-    fun isStale(nowMs: Long): Boolean = !hasUsage || nowMs - updatedAt > STALE_AFTER_MS
-}
+data class WearPreferences(val tileShowsSevenDay: Boolean, val highUsageAlertsEnabled: Boolean)
 
 const val STALE_AFTER_MS = 45 * 60_000L
 
@@ -63,48 +47,32 @@ fun countdownLabel(resetAtSeconds: Long, fallback: String, nowMs: Long): String 
     }
 }
 
-/** The active Codex account; the Codex Tile/complication read only this. */
-data class CodexWear(
-    val signedIn: Boolean,
-    val hasUsage: Boolean,
-    val fiveHourPercent: Int,
-    val sevenDayPercent: Int,
-    val fiveHourResetAt: Long,
-    val sevenDayResetAt: Long,
-    val updatedAt: Long,
-) {
-    fun isStale(nowMs: Long): Boolean = !hasUsage || nowMs - updatedAt > STALE_AFTER_MS
+internal fun brandRes(provider: String): Int = when (provider) {
+    "codex" -> R.drawable.ic_brand_codex
+    "opencode" -> R.drawable.ic_brand_opencode
+    "copilot" -> R.drawable.ic_brand_copilot
+    else -> R.drawable.ic_brand_claude
+}
+
+@StringRes
+internal fun windowLabel(kind: String): Int = when (kind) {
+    "7d" -> R.string.window_7d
+    "month" -> R.string.window_month
+    else -> R.string.window_5h
 }
 
 class WearSnapshotStore(context: Context) {
     private val prefs = context.getSharedPreferences("wear_snapshot", Context.MODE_PRIVATE)
 
-    fun read(): WearSnapshot {
-        val active = readAccounts().firstOrNull { it.active && !it.isCodex }
-        return WearSnapshot(
-            fiveHourPercent = active?.fiveHourPercent ?: 0,
-            sevenDayPercent = active?.sevenDayPercent ?: 0,
-            hasUsage = active?.hasUsage == true,
-            tileShowsSevenDay = prefs.getBoolean(KEY_TILE_SHOWS_SEVEN_DAY, true),
-            highUsageAlertsEnabled = prefs.getBoolean(KEY_HIGH_USAGE_ALERTS, false),
-            updatedAt = active?.updatedAt ?: 0L,
-            fiveHourResetAt = active?.fiveHourResetAt ?: 0L,
-            sevenDayResetAt = active?.sevenDayResetAt ?: 0L,
-        )
-    }
+    fun preferences(): WearPreferences = WearPreferences(
+        tileShowsSevenDay = prefs.getBoolean(KEY_TILE_SHOWS_SEVEN_DAY, true),
+        highUsageAlertsEnabled = prefs.getBoolean(KEY_HIGH_USAGE_ALERTS, false),
+    )
 
-    fun readCodex(): CodexWear {
-        val active = readAccounts().firstOrNull { it.active && it.isCodex }
-        return CodexWear(
-            signedIn = active?.signedIn == true,
-            hasUsage = active?.hasUsage == true,
-            fiveHourPercent = active?.fiveHourPercent ?: 0,
-            sevenDayPercent = active?.sevenDayPercent ?: 0,
-            fiveHourResetAt = active?.fiveHourResetAt ?: 0L,
-            sevenDayResetAt = active?.sevenDayResetAt ?: 0L,
-            updatedAt = active?.updatedAt ?: 0L,
-        )
-    }
+    fun slots(): List<WearAccount> = readAccounts().filter { it.slotted }.take(2)
+
+    fun active(provider: String): WearAccount? =
+        readAccounts().firstOrNull { it.active && it.provider == provider }
 
     fun readAccounts(): List<WearAccount> {
         val json = prefs.getString(KEY_ACCOUNTS, null) ?: return emptyList()
@@ -112,21 +80,32 @@ class WearSnapshotStore(context: Context) {
             val array = JSONArray(json)
             List(array.length()) { index ->
                 val o = array.getJSONObject(index)
+                val windows = readWindows(o)
                 WearAccount(
                     id = o.optString("id"),
                     provider = o.optString("provider"),
                     label = o.optString("label"),
                     active = o.optBoolean("active", false),
+                    slotted = o.optBoolean("slotted", false),
                     signedIn = o.optBoolean("signed_in", false),
-                    hasUsage = o.optBoolean("has_usage", false),
-                    fiveHourPercent = o.optInt("five_hour_percent", 0),
-                    sevenDayPercent = o.optInt("seven_day_percent", 0),
-                    fiveHourResetAt = o.optLong("five_hour_reset_at", 0L),
-                    sevenDayResetAt = o.optLong("seven_day_reset_at", 0L),
+                    hasUsage = o.optBoolean("has_usage", false) && windows.isNotEmpty(),
+                    windows = windows,
                     updatedAt = o.optLong("updated_at", 0L),
                 )
             }
         }.getOrDefault(emptyList())
+    }
+
+    private fun readWindows(o: JSONObject): List<WearWindow> {
+        val array = o.optJSONArray("windows") ?: return emptyList()
+        return List(array.length()) { index ->
+            val w = array.optJSONObject(index)
+            if (w == null) null else WearWindow(
+                kind = w.optString("kind"),
+                percent = w.optInt("percent", 0),
+                resetAt = w.optLong("reset_at", 0L),
+            )
+        }.filterNotNull()
     }
 
     fun save(dataMap: DataMap) {
@@ -137,12 +116,12 @@ class WearSnapshotStore(context: Context) {
             .apply()
     }
 
-    fun updatePreferences(tileShowsSevenDay: Boolean, highUsageAlertsEnabled: Boolean): WearSnapshot {
+    fun updatePreferences(tileShowsSevenDay: Boolean, highUsageAlertsEnabled: Boolean): WearPreferences {
         prefs.edit()
             .putBoolean(KEY_TILE_SHOWS_SEVEN_DAY, tileShowsSevenDay)
             .putBoolean(KEY_HIGH_USAGE_ALERTS, highUsageAlertsEnabled)
             .apply()
-        return read()
+        return preferences()
     }
 
     fun registerListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
@@ -156,7 +135,6 @@ class WearSnapshotStore(context: Context) {
     companion object {
         const val PATH_ACCOUNTS = "/accounts"
         const val KEY_ACCOUNTS = "accounts"
-        const val PROVIDER_CODEX = "codex"
         const val KEY_TILE_SHOWS_SEVEN_DAY = "tile_shows_seven_day"
         const val KEY_HIGH_USAGE_ALERTS = "high_usage_alerts"
         /** Still written by WearPreferenceSync for the phone's preferences path. */
