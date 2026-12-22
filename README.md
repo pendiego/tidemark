@@ -20,8 +20,8 @@ Claude Code &amp; Codex usage limits on your Android phone, home-screen widget,<
 
 <br>
 
-<img src="docs/images/phone-en-claude.png" alt="Usage tab with Claude 5-hour and weekly windows" width="230">&nbsp;&nbsp;
-<img src="docs/images/phone-en-codex.png" alt="Usage tab with Codex 5-hour and weekly windows" width="230">&nbsp;&nbsp;
+<img src="docs/images/phone-en-claude.png" alt="Usage tab: when the first limit runs out, with 5-hour and weekly tanks per account" width="230">&nbsp;&nbsp;
+<img src="docs/images/phone-en-codex.png" alt="Codex account detail with its chart and daily history" width="230">&nbsp;&nbsp;
 <img src="docs/images/wear-en-claude.png" alt="Wear OS app showing Claude usage" width="200">
 
 <br>
@@ -37,12 +37,14 @@ Tidemark shows your Claude Code and Codex 5-hour and weekly usage windows, reset
 
 ## Features
 
+The **Usage** tab opens on the window that will stop you first: when it runs out or renews, drawn as a tide across the screen with its projection. Tap it, or an account, for the chart and daily history. A warning can also tell you when a window will run out before it resets.
+
 <table>
 <tr>
 <td width="50%" valign="top">
 
 **Both providers, both windows**<br>
-Claude Code and Codex side by side: 5-hour and 7-day usage, what is left and when each window resets.
+Claude Code and Codex side by side: 5-hour and 7-day usage as tanks of water, with a mark for the time already passed.
 
 </td>
 <td width="50%" valign="top">
@@ -235,7 +237,7 @@ Phone and watch sync through the Data Layer (`/accounts` carries every account).
 
 <br>
 
-<img src="docs/images/phone-pt-claude.png" alt="Aba Uso com as janelas de 5 horas e semanal do Claude" width="200">&nbsp;&nbsp;
+<img src="docs/images/phone-pt-claude.png" alt="Aba Uso: quando o primeiro limite acaba, com os tanques de 5 horas e semanal de cada conta" width="200">&nbsp;&nbsp;
 <img src="docs/images/wear-pt-claude.png" alt="App Wear OS com o uso do Claude" width="170">&nbsp;&nbsp;
 <img src="docs/images/wear-tile.png" alt="Tile Tidemark no Wear OS com dois anéis de uso" width="170">
 
@@ -248,7 +250,7 @@ Phone and watch sync through the Data Layer (`/accounts` carries every account).
 >
 > Baseado no [Claude Usage Companion](https://github.com/gahingwoo/claude-usage-companion), de [gahingwoo](https://github.com/gahingwoo) (Jiaxing Hu), publicado com permissão do autor sob a licença MIT.
 
-Veja seus limites subirem e renovarem: as janelas de 5 horas e semanal, a contagem para renovar e avisos quando uma janela volta a zero. O token OAuth fica só no celular; o relógio recebe apenas snapshots de uso. O Codex é opcional e entra por device code, com tokens próprios. Você pode conectar várias contas de cada serviço, renomeá-las e escolher qual aparece no widget, no Tile e nas complicações; o app do relógio mostra uma página por conta. O app segue o idioma do sistema (pt-BR ou inglês); no Android 13+ dá para escolher Sistema, Português ou English em Ajustes, e o relógio acompanha.
+Veja seus limites subirem e renovarem. A aba Uso abre na janela que vai parar você primeiro, com a hora em que acaba ou renova e a curva do período; abaixo, cada conta tem dois tanques (5 horas e semanal) e um toque abre o gráfico e o histórico por dia. Há avisos quando uma janela vai acabar antes de renovar e quando volta a zero. O token OAuth fica só no celular; o relógio recebe apenas snapshots de uso. O Codex é opcional e entra por device code, com tokens próprios. Você pode conectar várias contas de cada serviço, renomeá-las e escolher qual aparece no widget, no Tile e nas complicações; o app do relógio mostra uma página por conta. O app segue o idioma do sistema (pt-BR ou inglês); no Android 13+ dá para escolher Sistema, Português ou English em Ajustes, e o relógio acompanha.
 
 Para rodar, compile um módulo por vez: `./gradlew :app:assembleDebug` e `./gradlew :wear:assembleDebug` (no Windows, `cmd /c gradlew.bat :app:assembleDebug`). Depois use `runPhoneDebug` / `runWearDebug` (emuladores) ou `runPhoneDeviceDebug` / `runWearDeviceDebug` (aparelhos reais). Em Contas, cole o token de `claude setup-token` e, se quiser, entre no Codex com um device code; use "Adicionar conta" para conectar mais de uma conta por serviço.
 
