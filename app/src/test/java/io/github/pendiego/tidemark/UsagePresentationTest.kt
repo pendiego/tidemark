@@ -60,13 +60,17 @@ class UsagePresentationTest {
     )
 
     @Test
-    fun overviewPicksTheWorstAccountThatHasData() {
+    fun criticalWindowIsTheOneThatStopsTheUserFirst() {
         val now = start + 9_000
+        fun pick(vararg usages: AccountUsage) =
+            criticalWindow(usages.toList(), now)?.let { it.account.id to it.level }
         val high = usage("high", 92, resetAt = now + 1_000)
-        val runsOut = usage("fast", 80)
-        assertEquals(Overview(UsageLevel.High, high.account), overview(listOf(high), now))
-        assertEquals(runsOut.account, overview(listOf(high, runsOut), now).account)
-        assertEquals(Overview(UsageLevel.Ok, null), overview(listOf(usage("off", 100, hasUsage = false)), now))
+        assertEquals("high" to UsageLevel.High, pick(high))
+        assertEquals("fast" to UsageLevel.RunsOut, pick(high, usage("fast", 80)))
+        assertEquals("sooner" to UsageLevel.RunsOut, pick(usage("fast", 80), usage("sooner", 90)))
+        assertEquals("fuller" to UsageLevel.Ok, pick(usage("low", 40), usage("fuller", 55)))
+        assertEquals(null, pick(usage("off", 100, hasUsage = false)))
+        assertEquals(null, pick())
     }
 
     @Test

@@ -19,16 +19,19 @@ internal fun renewal(resetAt: Long, now: Long = Instant.now().epochSecond): Rene
     if (resetAt <= 0L) return Renewal.Unknown
     val seconds = resetAt - now
     if (seconds <= 0L) return Renewal.Awaiting
+    return Renewal.In(duration(seconds))
+}
+
+internal fun duration(seconds: Long): String {
     val minutes = (seconds + 59) / 60
     val days = minutes / 1440
     val hours = (minutes % 1440) / 60
     val mins = minutes % 60
-    val remaining = when {
+    return when {
         days > 0 -> "${days}d ${hours}h"
         hours > 0 -> "${hours}h ${mins.toString().padStart(2, '0')}min"
         else -> "${mins}min"
     }
-    return Renewal.In(remaining)
 }
 
 internal enum class WindowKind(val seconds: Long, @StringRes val label: Int) {
@@ -71,7 +74,8 @@ internal fun WindowUsage.pace(now: Long): Pace {
 
 internal enum class UsageLevel { Ok, High, RunsOut, Exhausted }
 
-internal data class Overview(val level: UsageLevel, val account: Account?)
+/** The window that stops the user first, or the fullest one when none will. */
+internal data class CriticalWindow(val account: Account, val window: WindowUsage, val level: UsageLevel)
 
 private fun WindowUsage.level(now: Long): UsageLevel = when {
     resetAt in 1..now -> UsageLevel.Ok
@@ -81,13 +85,16 @@ private fun WindowUsage.level(now: Long): UsageLevel = when {
     else -> UsageLevel.Ok
 }
 
-internal fun overview(usages: List<AccountUsage>, now: Long): Overview {
-    var result = Overview(UsageLevel.Ok, null)
-    usages.filter { it.hasUsage }.forEach { usage ->
-        val level = usage.windows.maxOf { it.level(now) }
-        if (level > result.level) result = Overview(level, usage.account)
-    }
-    return result
+internal fun criticalWindow(usages: List<AccountUsage>, now: Long): CriticalWindow? = usages
+    .filter { it.hasUsage }
+    .flatMap { usage -> usage.windows.map { CriticalWindow(usage.account, it, it.level(now)) } }
+    .filterNot { it.window.resetAt in 1..now }
+    .maxWithOrNull(compareBy<CriticalWindow> { it.level }.thenBy { it.rank(now) })
+
+private fun CriticalWindow.rank(now: Long): Long = when (level) {
+    UsageLevel.Exhausted -> window.resetAt // the one that takes longest to come back
+    UsageLevel.RunsOut -> -(window.pace(now) as Pace.RunsOut).at // the one that ends first
+    else -> window.percent.toLong()
 }
 
 /** The fullest window not yet due to renew, for the Usage tab icon; null when no account has one. */

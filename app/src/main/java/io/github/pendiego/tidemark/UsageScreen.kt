@@ -169,8 +169,9 @@ private fun OverviewList(
     }
     PullToRefreshBox(isRefreshing = isRefreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
         ScreenColumn(scroll) {
-            val result = overview(accounts, now)
-            val name = result.account?.label.orEmpty()
+            val critical = criticalWindow(accounts, now)
+            val level = critical?.level ?: UsageLevel.Ok
+            val name = critical?.account?.label.orEmpty()
             Column(
                 modifier = Modifier.padding(bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -178,13 +179,13 @@ private fun OverviewList(
                 Text(
                     text = when {
                         accounts.none { it.hasUsage } -> stringResource(R.string.widget_waiting_data)
-                        result.level == UsageLevel.Exhausted -> stringResource(R.string.overview_exhausted, name)
-                        result.level == UsageLevel.RunsOut -> stringResource(R.string.overview_runs_out, name)
-                        result.level == UsageLevel.High -> stringResource(R.string.overview_high, name)
+                        level == UsageLevel.Exhausted -> stringResource(R.string.overview_exhausted, name)
+                        level == UsageLevel.RunsOut -> stringResource(R.string.overview_runs_out, name)
+                        level == UsageLevel.High -> stringResource(R.string.overview_high, name)
                         else -> stringResource(R.string.status_within_limits)
                     },
                     style = MaterialTheme.typography.headlineMedium,
-                    color = if (result.level == UsageLevel.Exhausted) DangerInk else Ink,
+                    color = if (level == UsageLevel.Exhausted) DangerInk else Ink,
                 )
                 val refreshedAt = accounts.maxOf { it.refreshedAt }
                 if (refreshedAt > 0L) {
