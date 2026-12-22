@@ -138,4 +138,19 @@
     <string name="widget_window_5h">5 h · %1$s</string>
     <string name="widget_window_7d">7 d · %1$s</string>
     <string name="widget_runs_out">acaba %1$s</string>
+
+    <string name="update_available">Tidemark %1$s disponível</string>
+    <string name="update_helper">O app fecha para instalar. Suas contas e seu histórico continuam aqui.</string>
+    <string name="update_install">Atualizar</string>
+    <string name="update_downloading">Baixando…</string>
+    <string name="update_check">Buscar atualização</string>
+    <string name="update_checking">Buscando…</string>
+    <string name="update_current">Você está na versão mais recente.</string>
+    <string name="update_version">Versão %1$s</string>
+    <string name="error_update_check">Não foi possível buscar atualizações.</string>
+    <string name="error_update_install">Não foi possível instalar a atualização.</string>
+    <string name="notification_update_channel">Atualizações do app</string>
+    <string name="notification_update_text">Toque para atualizar.</string>
+    <string name="notification_updated_title">Tidemark %1$s instalado</string>
+    <string name="notification_updated_text">Toque para abrir.</string>
 </resources>

@@ -86,10 +86,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.pendiego.tidemark.data.Account
 import io.github.pendiego.tidemark.data.AccountRegistry
+import io.github.pendiego.tidemark.data.AccountUsage
 import io.github.pendiego.tidemark.data.AppLanguage
+import io.github.pendiego.tidemark.data.AppUpdater
 import io.github.pendiego.tidemark.data.ClaudeAccount
 import io.github.pendiego.tidemark.data.CodexAccount
 import io.github.pendiego.tidemark.data.CodexApi
@@ -119,31 +122,45 @@ import java.net.UnknownHostException
 import java.time.Instant
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_OPEN_SETTINGS = "open_settings"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        WearSyncRepository(this).publishLanguage(AppLanguage.current(this))
-        UsageWidgetProvider.updateAll(this)
-
-        val refreshManager = UsageRefreshManager(this)
-        val refreshScheduler = UsageRefreshScheduler(this)
-        if (!refreshManager.hasAnyAccount()) {
-            refreshScheduler.cancel()
-        } else {
-            refreshScheduler.scheduleNext()
+        val appContext = applicationContext
+        val refreshManager = UsageRefreshManager(appContext)
+        val refreshScheduler = UsageRefreshScheduler(appContext)
+        lifecycleScope.launch(Dispatchers.IO) {
+            WearSyncRepository(appContext).publishLanguage(AppLanguage.current(appContext))
+            UsageWidgetProvider.updateAll(appContext)
+            if (!refreshManager.hasAnyAccount()) {
+                refreshScheduler.cancel()
+            } else {
+                refreshScheduler.scheduleNext()
+            }
         }
 
         enableEdgeToEdge()
+        val openSettings = intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)
         setContent {
-            TidemarkApp(
-                refreshManager = refreshManager,
-                refreshScheduler = refreshScheduler,
-                onRequestNotificationPermission = {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 90)
-                    }
-                },
-            )
+            val initialAccounts by produceState<List<AccountUsage>?>(null) {
+                value = withContext(Dispatchers.IO) { accountUsages(appContext) }
+            }
+            initialAccounts?.let { accounts ->
+                TidemarkApp(
+                    refreshManager = refreshManager,
+                    refreshScheduler = refreshScheduler,
+                    initialAccounts = accounts,
+                    openSettings = openSettings,
+                    onRequestNotificationPermission = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 90)
+                        }
+                    },
+                )
+            }
         }
     }
 }
@@ -158,11 +175,13 @@ private enum class PhoneTab(@StringRes val labelRes: Int, val icon: ImageVector?
 private fun TidemarkApp(
     refreshManager: UsageRefreshManager,
     refreshScheduler: UsageRefreshScheduler,
+    initialAccounts: List<AccountUsage>,
+    openSettings: Boolean,
     onRequestNotificationPermission: () -> Unit,
 ) {
     var token by remember { mutableStateOf("") }
     var isRefreshing by remember { mutableStateOf(false) }
-    var tab by rememberSaveable { mutableStateOf(PhoneTab.Usage) }
+    var tab by rememberSaveable { mutableStateOf(if (openSettings) PhoneTab.Settings else PhoneTab.Usage) }
     var detailId by rememberSaveable { mutableStateOf<String?>(null) }
     var showClaudeSheet by remember { mutableStateOf(false) }
     var showCodexSheet by remember { mutableStateOf(false) }
@@ -175,10 +194,14 @@ private fun TidemarkApp(
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
     val language = remember { AppLanguage.current(context) }
+    val updater = remember { AppUpdater(context) }
+    var updateVersion by remember { mutableStateOf(updater.availableVersion()) }
+    var updateBusy by remember { mutableStateOf(false) }
+    var updateStatus by remember { mutableStateOf("") }
     val clipboard = LocalClipboardManager.current
     val registry = remember { AccountRegistry(context) }
     val settings = remember { UsageSettings(context) }
-    var accounts by remember { mutableStateOf(accountUsages(context)) }
+    var accounts by remember { mutableStateOf(initialAccounts) }
     var tileShowsSevenDay by remember { mutableStateOf(settings.tileShowsSevenDay) }
     var highUsageAlertsEnabled by remember { mutableStateOf(settings.highUsageAlertsEnabled) }
     var paceAlertsEnabled by remember { mutableStateOf(settings.paceAlertsEnabled) }
@@ -216,6 +239,7 @@ private fun TidemarkApp(
 
     suspend fun afterConnect(account: Account) {
         withContext(Dispatchers.IO) { refreshManager.setActive(account) }
+        if (renewalAlertsEnabled) onRequestNotificationPermission()
         refreshScheduler.scheduleNext()
         reloadAccounts()
         isRefreshing = true
@@ -263,20 +287,60 @@ private fun TidemarkApp(
         }
     }
 
-    LaunchedEffect(Unit) {
-        if (accounts.isNotEmpty()) {
-            refreshScheduler.scheduleNext()
-            refreshUsage(force = false)
+    fun checkUpdate() {
+        if (updateBusy) return
+        updateBusy = true
+        updateStatus = context.getString(R.string.update_checking)
+        scope.launch {
+            try {
+                val latest = withContext(Dispatchers.IO) {
+                    updater.check()
+                    updater.availableVersion()
+                }
+                updateVersion = latest
+                updateStatus = if (latest == null) context.getString(R.string.update_current) else ""
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                updateStatus = e.userMessage(context, R.string.error_update_check)
+            } finally {
+                updateBusy = false
+            }
         }
+    }
+
+    fun installUpdate() {
+        if (updateBusy) return
+        updateBusy = true
+        updateStatus = context.getString(R.string.update_downloading)
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) { updater.install() }
+                updateVersion = updater.availableVersion()
+                updateStatus = ""
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                updateStatus = e.userMessage(context, R.string.error_update_install)
+            } finally {
+                updateBusy = false
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) { runCatching { updater.checkIfDue() } }
+        updateVersion = updater.availableVersion()
     }
 
     // repeatOnLifecycle: composition outlives onStop, so unbounded loops would keep polling from the background.
     LaunchedEffect(accounts.isNotEmpty(), lifecycleOwner) {
         if (accounts.isEmpty()) return@LaunchedEffect
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            refreshScheduler.scheduleNext()
             while (true) {
+                if (!isRefreshing) refreshUsage(force = false)
                 delay(UsageRefreshManager.CACHE_TTL_MS)
-                refreshUsage(force = false)
             }
         }
     }
@@ -284,8 +348,13 @@ private fun TidemarkApp(
     // The alarm receiver and the Wear listener write these prefs in the background; redraw on change
     // instead of polling. The effect holds the listener strongly (prefs keep listeners weakly).
     DisposableEffect(accounts.map { it.account.id }) {
+        var reload: Job? = null
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            scope.launch { reloadAccounts() }
+            reload?.cancel()
+            reload = scope.launch {
+                delay(50)
+                reloadAccounts()
+            }
             tileShowsSevenDay = settings.tileShowsSevenDay
             highUsageAlertsEnabled = settings.highUsageAlertsEnabled
             paceAlertsEnabled = settings.paceAlertsEnabled
@@ -465,6 +534,12 @@ private fun TidemarkApp(
                                     WearSyncRepository(context).publishLanguage(tag)
                                     AppLanguage.set(context, tag)
                                 },
+                                currentVersion = updater.currentVersion,
+                                updateVersion = updateVersion,
+                                updateBusy = updateBusy,
+                                updateStatus = updateStatus,
+                                onCheckUpdate = ::checkUpdate,
+                                onInstallUpdate = ::installUpdate,
                                 twoAccounts = Provider.entries.all { p -> accounts.any { it.account.provider == p } },
                                 tileShowsSevenDay = tileShowsSevenDay,
                                 highUsageAlertsEnabled = highUsageAlertsEnabled,

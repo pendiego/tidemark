@@ -85,10 +85,43 @@ class UsageAlertNotifier(context: Context) {
         notificationManager.notify(window.key, RENEWAL_NOTIFICATION_ID, notification)
     }
 
-    private fun openApp(): PendingIntent = PendingIntent.getActivity(
+    fun notifyUpdate(version: String): Boolean {
+        if (!canPostNotifications()) return false
+
+        createChannel(UPDATE_CHANNEL_ID, appContext.getString(R.string.notification_update_channel))
+        val notification = NotificationCompat.Builder(appContext, UPDATE_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_mark)
+            .setContentTitle(appContext.getString(R.string.update_available, version))
+            .setContentText(appContext.getString(R.string.notification_update_text))
+            .setContentIntent(openApp(openSettings = true))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .build()
+
+        notificationManager.notify(UPDATE_NOTIFICATION_ID, notification)
+        return true
+    }
+
+    fun notifyUpdated(version: String) {
+        if (!canPostNotifications()) return
+
+        createChannel(UPDATE_CHANNEL_ID, appContext.getString(R.string.notification_update_channel))
+        val notification = NotificationCompat.Builder(appContext, UPDATE_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_mark)
+            .setContentTitle(appContext.getString(R.string.notification_updated_title, version))
+            .setContentText(appContext.getString(R.string.notification_updated_text))
+            .setContentIntent(openApp())
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .build()
+
+        notificationManager.notify(UPDATE_NOTIFICATION_ID, notification)
+    }
+
+    private fun openApp(openSettings: Boolean = false): PendingIntent = PendingIntent.getActivity(
         appContext,
-        0,
-        Intent(appContext, MainActivity::class.java),
+        if (openSettings) 1 else 0,
+        Intent(appContext, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN_SETTINGS, openSettings),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
@@ -110,6 +143,8 @@ class UsageAlertNotifier(context: Context) {
         private const val RENEWAL_NOTIFICATION_ID = 9100
         private const val PACE_CHANNEL_ID = "usage_pace"
         private const val PACE_NOTIFICATION_ID = 9200
+        private const val UPDATE_CHANNEL_ID = "app_updates"
+        private const val UPDATE_NOTIFICATION_ID = 9300
     }
 }
 

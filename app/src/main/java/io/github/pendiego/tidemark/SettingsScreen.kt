@@ -3,12 +3,14 @@ package io.github.pendiego.tidemark
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -18,6 +20,12 @@ import io.github.pendiego.tidemark.data.AppLanguage
 internal fun SettingsScreen(
     language: String,
     onLanguageChange: (String) -> Unit,
+    currentVersion: String,
+    updateVersion: String?,
+    updateBusy: Boolean,
+    updateStatus: String,
+    onCheckUpdate: () -> Unit,
+    onInstallUpdate: () -> Unit,
     twoAccounts: Boolean,
     tileShowsSevenDay: Boolean,
     highUsageAlertsEnabled: Boolean,
@@ -43,6 +51,37 @@ internal fun SettingsScreen(
             style = MaterialTheme.typography.headlineMedium,
             color = Ink,
         )
+        if (updateVersion != null) {
+            PaperCard {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.update_available, updateVersion),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Ink,
+                    )
+                    Text(
+                        text = stringResource(R.string.update_helper),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MutedInk,
+                    )
+                    PrimaryButton(
+                        text = stringResource(R.string.update_install),
+                        onClick = onInstallUpdate,
+                        enabled = !updateBusy,
+                    )
+                    if (updateStatus.isNotBlank()) {
+                        Text(
+                            text = updateStatus,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MutedInk,
+                        )
+                    }
+                }
+            }
+        }
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             SectionTitle(stringResource(R.string.settings_alerts_section))
             PaperCard {
@@ -116,6 +155,30 @@ internal fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MutedInk,
                 )
+            }
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.update_version, currentVersion),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MutedInk,
+            )
+            if (updateVersion == null) {
+                TextAction(
+                    text = stringResource(R.string.update_check),
+                    onClick = { if (!updateBusy) onCheckUpdate() },
+                )
+                if (updateStatus.isNotBlank()) {
+                    Text(
+                        text = updateStatus,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MutedInk,
+                    )
+                }
             }
         }
         CenteredNote(stringResource(R.string.settings_unofficial_note))
