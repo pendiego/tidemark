@@ -3,8 +3,10 @@
     <string name="tile_label">Limites de uso</string>
     <string name="complication_claude">Uso do Claude</string>
     <string name="complication_codex">Uso do Codex</string>
+    <string name="complication_opencode">Uso do OpenCode Go</string>
+    <string name="complication_copilot">Uso do Copilot</string>
+    <string name="complication_closest">Mais perto do limite</string>
 
-    <string name="renewal_in">Renova em %1$s</string>
     <string name="renewal_awaiting">Aguardando renovação</string>
     <string name="window_5h">5 horas</string>
     <string name="window_7d">7 dias</string>
@@ -17,8 +19,8 @@
     <string name="wear_waiting_data">Aguardando dados do telefone</string>
 
     <string name="wear_settings_title">Preferências</string>
-    <string name="wear_setting_seven_day">7 dias no Tile</string>
-    <string name="wear_setting_seven_day_help">Com uma conta</string>
+    <string name="wear_setting_seven_day">Segunda janela</string>
+    <string name="wear_setting_seven_day_help">No Tile, com uma conta</string>
     <string name="wear_setting_alerts">Alertas de uso</string>
     <string name="wear_setting_alerts_help">Ao atingir 90%</string>
     <string name="wear_sync_synced">Sincronizado</string>
@@ -29,7 +31,7 @@
     <string name="tile_setup_phone">Configure no telefone.</string>
     <string name="tile_open_phone">Abra o app no telefone</string>
 
-    <string name="complication_description">%1$s: 5 horas em %2$d por cento, 7 dias em %3$d por cento</string>
+    <string name="window_percent">%1$s em %2$d por cento</string>
     <string name="complication_set_up">%1$s: configure no telefone</string>
     <string name="complication_renews_in">Renova em ^1</string>
 

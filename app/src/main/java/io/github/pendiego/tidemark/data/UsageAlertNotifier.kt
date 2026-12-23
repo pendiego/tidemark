@@ -22,7 +22,7 @@ class UsageAlertNotifier(context: Context) {
     private val notificationManager = NotificationManagerCompat.from(appContext)
 
     internal fun notifyHighUsage(account: Account, windows: List<WindowUsage>) {
-        if (!UsageSettings(appContext).highUsageAlertsEnabled || !isHighUsage(windows)) return
+        if (!UsageSettings(appContext).highUsageAlertsEnabled) return
         if (!canPostNotifications()) return
 
         createChannel(CHANNEL_ID, appContext.getString(R.string.notification_high_usage_channel))
@@ -162,5 +162,6 @@ internal fun paceTag(account: Account, kind: WindowKind): String =
 
 internal const val HIGH_USAGE_PERCENT = 90
 
-internal fun isHighUsage(windows: List<WindowUsage>): Boolean =
-    windows.any { it.percent >= HIGH_USAGE_PERCENT }
+internal fun crossedHighUsage(before: List<WindowUsage>, after: List<WindowUsage>): Boolean = after.any { w ->
+    w.percent >= HIGH_USAGE_PERCENT && (before.firstOrNull { it.kind == w.kind }?.percent ?: 0) < HIGH_USAGE_PERCENT
+}

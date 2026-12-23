@@ -6,23 +6,23 @@
     android:viewportWidth="200"
     android:viewportHeight="200">
     <path
-        android:fillColor="@color/wear_ink"
+        android:fillColor="@color/wear_bg"
         android:pathData="M100,0a100,100 0,1 0,0.1 0" />
     <path
-        android:strokeColor="@color/wear_track"
+        android:strokeColor="@color/dark_surface_warm"
         android:strokeWidth="9"
         android:pathData="M100,12a88,88 0,1 1,-0.01 0" />
     <path
-        android:strokeColor="@color/wear_accent"
+        android:strokeColor="@color/dark_accent"
         android:strokeWidth="9"
         android:strokeLineCap="round"
         android:pathData="M100,12 A88,88 0 0 1 168.09,155.74" />
     <path
-        android:strokeColor="@color/wear_track"
+        android:strokeColor="@color/dark_surface_warm"
         android:strokeWidth="6"
         android:pathData="M100,26a74,74 0,1 1,-0.01 0" />
     <path
-        android:strokeColor="@color/wear_surface"
+        android:strokeColor="@color/dark_ink2"
         android:strokeWidth="6"
         android:strokeLineCap="round"
         android:pathData="M100,26 A74,74 0 0 1 172.69,86.13" />

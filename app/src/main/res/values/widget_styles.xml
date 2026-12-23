@@ -1,0 +1,20 @@
+<resources>
+    <style name="Widget.Tidemark" parent="" />
+
+    <style name="Widget.Tidemark.Title">
+        <item name="android:fontFamily">serif</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Widget.Tidemark.Label">
+        <item name="android:textColor">@color/muted_ink</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="Widget.Tidemark.Percent">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+</resources>

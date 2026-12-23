@@ -52,7 +52,7 @@ Claude Code, Codex, OpenCode Go and GitHub Copilot side by side, each usage wind
 <td width="50%" valign="top">
 
 **Multiple accounts**<br>
-Connect several accounts per provider, rename them, and pick the two shown on the widget and Tile.
+Connect several accounts per provider, rename them, and choose which ones (up to four) appear on the widget and watch.
 
 </td>
 </tr>
@@ -66,7 +66,7 @@ Refreshes straight from the phone, independent of a desktop. Manual refresh butt
 <td valign="top">
 
 **Home-screen widget**<br>
-Resizable, with up to two accounts, up to two usage windows each, and reset times.
+Resizable, with up to four accounts and reset times. With one or two, each shows up to two usage windows; with three or four, one row per account.
 
 </td>
 </tr>
@@ -74,13 +74,13 @@ Resizable, with up to two accounts, up to two usage windows each, and reset time
 <td valign="top">
 
 **Wear OS app**<br>
-Edge rings for each usage window, local reset countdown, one page per connected account, and a stale-data hint.
+Edge rings for each usage window, local reset countdown, one page per connected account, and a stale-data hint. Tap 5h, 7d or Month on an account page to choose the window it highlights.
 
 </td>
 <td valign="top">
 
 **Tile and complications**<br>
-Dual-ring Tile for any provider (tap to open the app) and watch-face complications for Claude and Codex.
+Tile for up to four accounts (tap to open the app) and watch-face complications for each of the four providers, plus one for whichever is closest to its limit.
 
 </td>
 </tr>
@@ -116,7 +116,7 @@ Tokens and API keys are stored encrypted on the phone. Codex uses its own sign-i
 - Snapshots are cached and refreshed about once per minute while the app is open and about every 5 minutes in the background (inexact alarm, so Android may delay it further).
 - The watch computes reset countdowns locally and flags data older than 20 minutes.
 - Renewal alerts arm an alarm at the next reset time. It is exact only if you allow "Alarms &amp; reminders"; otherwise Android may deliver it up to an hour late. Alarms are re-armed after a reboot.
-- The Tile shows the first usage window of each of the two featured accounts, outer and inner ring. With a single account, the inner ring can show its second window (a switch on the watch).
+- The Tile shows one window per account: the first one, or the fullest once any window reaches 90%. One or two accounts get rings and reset times; three or four get a 2x2 grid. With a single account, the inner ring can show its next fullest window (a switch on the watch).
 - Every connected account refreshes in the background and triggers its own alerts, named after the account (for example "Claude (Work): 5-hour limit renewed").
 - Complications use a ranged value with short or long text; the watch face renders the reset countdown itself.
 
@@ -264,7 +264,7 @@ Para rodar, compile um módulo por vez: `./gradlew :app:assembleDebug` e `./grad
 
 - Tidemark reads usage with your own sign-ins and keys, outside the official apps. The providers may restrict this at any time; use it at your own risk.
 - Usage availability depends on the providers' OAuth/API responses.
-- Accounts are not de-duplicated: signing in to the same account twice creates two entries. The Tile and complications show the provider name, not the account name.
+- Accounts are not de-duplicated: signing in to the same account twice creates two entries. Provider complications show the provider name, not the account name.
 
 ## Credits and license
 

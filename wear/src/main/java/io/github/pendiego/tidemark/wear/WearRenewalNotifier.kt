@@ -3,9 +3,7 @@ package io.github.pendiego.tidemark.wear
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import com.google.android.gms.wearable.DataMap
@@ -32,12 +30,7 @@ class WearRenewalNotifier(context: Context) {
                 NotificationManager.IMPORTANCE_DEFAULT,
             ),
         )
-        val open = PendingIntent.getActivity(
-            appContext,
-            0,
-            Intent(appContext, WearMainActivity::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        val open = WearMainActivity.openIntent(appContext, key.substringBeforeLast('_'))
         val body = appContext.getString(
             when {
                 key.endsWith("_5h") -> R.string.notification_renewed_5h

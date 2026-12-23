@@ -6,34 +6,33 @@ import org.junit.Test
 class SlotAccountsTest {
     private fun account(id: String, provider: Provider = Provider.Claude) = Account(id, provider, id)
 
+    private fun ids(accounts: List<Account>, hidden: Set<String> = emptySet(), active: Set<String> = emptySet()) =
+        slotAccounts(accounts, hidden, active).map { it.id }
+
+    private val five = listOf("a", "b", "c", "d", "e").map { account(it) }
+
     @Test
-    fun withoutChoiceTakesTheFirstTwo() {
-        val accounts = listOf(account("a"), account("b"), account("c"))
-        assertEquals(listOf("a", "b"), slotAccounts(accounts, emptyList(), emptySet()).map { it.id })
+    fun takesTheFirstFourWhenNoneIsHidden() {
+        assertEquals(listOf("a", "b", "c", "d"), ids(five))
+    }
+
+    @Test
+    fun hiddenAccountStaysOut() {
+        assertEquals(listOf("a", "c", "d", "e"), ids(five, hidden = setOf("b")))
     }
 
     @Test
     fun activeAccountBeatsAnotherOfTheSameProvider() {
-        val accounts = listOf(account("c1"), account("c2"), account("c3"), account("x1", Provider.Codex))
-        val result = slotAccounts(accounts, emptyList(), setOf("c3", "x1"))
-        assertEquals(listOf("c3", "x1"), result.map { it.id })
+        assertEquals(listOf("a", "b", "c", "e"), ids(five, active = setOf("e")))
     }
 
     @Test
-    fun pickBeatsListOrder() {
-        val accounts = listOf(account("a"), account("b"), account("c"))
-        assertEquals(listOf("a", "c"), slotAccounts(accounts, listOf("c"), emptySet()).map { it.id })
-    }
-
-    @Test
-    fun removedPickIsIgnored() {
-        val accounts = listOf(account("a"), account("b"), account("c"))
-        assertEquals(listOf("a", "b"), slotAccounts(accounts, listOf("gone"), emptySet()).map { it.id })
+    fun unknownHiddenIdIsIgnored() {
+        assertEquals(listOf("a", "b", "c", "d"), ids(five, hidden = setOf("gone")))
     }
 
     @Test
     fun resultKeepsListOrder() {
-        val accounts = listOf(account("a"), account("b"), account("c"))
-        assertEquals(listOf("b", "c"), slotAccounts(accounts, listOf("c", "b"), emptySet()).map { it.id })
+        assertEquals(listOf("a", "b", "d", "e"), ids(five, active = setOf("e", "d")))
     }
 }

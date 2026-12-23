@@ -3,8 +3,10 @@
     <string name="tile_label">Usage limits</string>
     <string name="complication_claude">Claude usage</string>
     <string name="complication_codex">Codex usage</string>
+    <string name="complication_opencode">OpenCode Go usage</string>
+    <string name="complication_copilot">Copilot usage</string>
+    <string name="complication_closest">Closest to the limit</string>
 
-    <string name="renewal_in">Resets in %1$s</string>
     <string name="renewal_awaiting">Waiting for reset</string>
     <string name="window_5h">5 hours</string>
     <string name="window_7d">7 days</string>
@@ -17,8 +19,8 @@
     <string name="wear_waiting_data">Waiting for data from your phone</string>
 
     <string name="wear_settings_title">Preferences</string>
-    <string name="wear_setting_seven_day">7 days in Tile</string>
-    <string name="wear_setting_seven_day_help">With one account</string>
+    <string name="wear_setting_seven_day">Second window</string>
+    <string name="wear_setting_seven_day_help">On the Tile, with one account</string>
     <string name="wear_setting_alerts">Usage alerts</string>
     <string name="wear_setting_alerts_help">At 90%</string>
     <string name="wear_sync_synced">Synced</string>
@@ -29,7 +31,7 @@
     <string name="tile_setup_phone">Set up on your phone.</string>
     <string name="tile_open_phone">Open the app on your phone</string>
 
-    <string name="complication_description">%1$s: 5 hours at %2$d percent, 7 days at %3$d percent</string>
+    <string name="window_percent">%1$s at %2$d percent</string>
     <string name="complication_set_up">%1$s: set up on your phone</string>
     <string name="complication_renews_in">Resets in ^1</string>
 

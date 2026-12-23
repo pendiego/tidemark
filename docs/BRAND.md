@@ -17,54 +17,9 @@ Tidemark: a "linha da maré alta", o pico de uso que fica marcado. Sempre `Tidem
 - Logos dos provedores só dentro da UI, para identificar o serviço; nunca em ícone, OG image ou material de marketing.
 - Disclaimer obrigatório: "Tidemark is an independent, unofficial project. It is not affiliated with, endorsed by or sponsored by Anthropic, OpenAI or any other AI company. Claude and Claude Code are trademarks of Anthropic, PBC; Codex and ChatGPT are trademarks of OpenAI."
 
-## Paleta
+## Paleta e contraste
 
-Paleta herdada do app original. No celular e no widget a fonte é `app/src/main/res/values/colors.xml` e `values-night/colors.xml`; o tema segue o sistema.
-
-| Papel | Claro | Escuro (celular) |
-| --- | --- | --- |
-| Bg | `#F5F4ED` | `#141413` |
-| SurfaceCream | `#FAF9F5` | `#1F1E1C` |
-| SurfaceWarm | `#E8E6DC` | `#2C2B28` |
-| Ink | `#141413` | `#FAF9F5` |
-| Ink2 | `#3D3D3A` | `#CFCDC3` |
-| MutedInk | `#5E5D59` | `#B0AEA5` |
-| PaperLine | `#DEDCD2` | `#3D3D3A` |
-| ControlBorder | `#8E8D86` | `#87867F` |
-| Accent | `#C96442` | `#D9754F` |
-| AccentActive | `#A9502F` | `#E8936F` |
-| DangerInk | `#B53333` | `#F0857B` |
-| StatusInk | `#476044` | `#9DBB98` |
-
-Wear:
-
-| Papel | Hex |
-| --- | --- |
-| WearInk | `#141413` |
-| WearSurface | `#FAF9F5` |
-| WearSecondaryText | `#E8E6DC` |
-| WearTrack | `#3D3D3A` |
-| WearMeta | `#87867F` |
-| WearAccent | `#C96442` |
-
-## Contraste
-
-Mínimos (WCAG 2.2): texto 4.5:1; texto grande 3:1, sendo grande 18pt normal ou 14pt em negrito (cerca de 24sp e 18.7sp; na dúvida, use 4.5:1); bordas de controle, estados e preenchimentos de medidor 3:1. Linhas, contornos de cartão e logos dos provedores são decorativos e ficam fora da regra.
-
-- `Accent` `#C96442` é cor de gráfico: medidor, ícone, indicador da aba, cursor e borda de foco. Mede 3.54:1 no `Bg`, 3.70:1 no `SurfaceCream` e 3.12:1 contra o trilho `SurfaceWarm`. Não serve para texto, a não ser texto grande.
-- Texto e links em terracota usam `AccentActive` `#A9502F`: 4.91:1 no `Bg`, 5.14:1 no `SurfaceCream`. É também a cor do botão quando o texto for creme.
-- Texto sobre `Bg`, `SurfaceCream` e `SurfaceWarm` usa `Ink`, `Ink2`, `MutedInk`, `DangerInk` ou `StatusInk`. O par mais fraco é `MutedInk` sobre `SurfaceWarm`, 5.27:1.
-- Não escureça `SurfaceWarm`: o preenchimento em `Accent` cairia abaixo de 3:1 e o `MutedInk` sobre ele abaixo de 4.5:1.
-- No escuro, todo texto fica em 5.6:1 ou mais nos três fundos; `Accent` contra o trilho mede 4.45:1 e `ControlBorder` 3.8:1 ou mais.
-- Wear: todo texto passa; o mais fraco é `WearAccent` sobre `WearInk`, 4.73:1, no percentual de 5 h e no `%` ao lado dele.
-
-Pendências conhecidas:
-
-| Onde | Hoje | Correção |
-| --- | --- | --- |
-| Wear: anel de 5 h preenchido contra o trilho | `WearAccent` sobre `WearTrack`, 2.79:1 | cor própria para o trilho dos anéis, `#2C2B28` (3.63:1); `WearTrack` segue como fundo das configurações |
-| Wear: toggle ligado | `WearAccent` sobre `WearTrack`, 2.79:1 | borda clara no toggle ligado (medir antes) |
-| Wear: borda do toggle desligado | `WearMeta` sobre `WearTrack`, 2.98:1 | `#8E8D86`, 3.27:1 |
+Ver [`DESIGN.md`](DESIGN.md#cor). Ícone do app e site mantêm as cores abaixo.
 
 ## Ícone
 

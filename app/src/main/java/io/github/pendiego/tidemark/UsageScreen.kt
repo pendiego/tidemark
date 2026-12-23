@@ -1,7 +1,5 @@
 package io.github.pendiego.tidemark
 
-import android.content.Context
-import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -9,7 +7,6 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,19 +20,17 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,31 +47,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.pendiego.tidemark.data.Account
@@ -88,10 +73,37 @@ import io.github.pendiego.tidemark.data.UsageHistory
 import io.github.pendiego.tidemark.data.UsageSample
 import io.github.pendiego.tidemark.data.dailySpend
 import io.github.pendiego.tidemark.data.windowCurve
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import io.github.pendiego.tidemark.design.AppIcons
+import io.github.pendiego.tidemark.design.Bg
+import io.github.pendiego.tidemark.design.BrandIcon
+import io.github.pendiego.tidemark.design.ChartTimes
+import io.github.pendiego.tidemark.design.ControlBorder
+import io.github.pendiego.tidemark.design.DangerInk
+import io.github.pendiego.tidemark.design.ErrorText
+import io.github.pendiego.tidemark.design.HorizontalRule
+import io.github.pendiego.tidemark.design.IconButtonInset
+import io.github.pendiego.tidemark.design.Ink
+import io.github.pendiego.tidemark.design.Ink2
+import io.github.pendiego.tidemark.design.Motion
+import io.github.pendiego.tidemark.design.MutedInk
+import io.github.pendiego.tidemark.design.PaperCard
+import io.github.pendiego.tidemark.design.RollingPercent
+import io.github.pendiego.tidemark.design.ScreenColumn
+import io.github.pendiego.tidemark.design.SecondaryButton
+import io.github.pendiego.tidemark.design.SectionTitle
+import io.github.pendiego.tidemark.design.SegmentedSwitch
+import io.github.pendiego.tidemark.design.Space
+import io.github.pendiego.tidemark.design.Tank
+import io.github.pendiego.tidemark.design.TideEasing
+import io.github.pendiego.tidemark.design.TideMotion
+import io.github.pendiego.tidemark.design.UsageChart
+import io.github.pendiego.tidemark.design.dateLabel
+import io.github.pendiego.tidemark.design.icon
+import io.github.pendiego.tidemark.design.pressScale
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -124,7 +136,7 @@ internal fun UsageScreen(
     SharedTransitionLayout(Modifier.clipToBounds()) {
         AnimatedContent(
             targetState = detail?.account?.id,
-            transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(200)) },
+            transitionSpec = { fadeIn(tween(Motion.Base)) togetherWith fadeOut(tween(Motion.Base)) },
             label = "usage",
         ) { id ->
             val bounds: @Composable (String) -> Modifier = { key ->
@@ -132,36 +144,23 @@ internal fun UsageScreen(
                     rememberSharedContentState(key),
                     this@AnimatedContent,
                     resizeMode = SharedTransitionScope.ResizeMode.ScaleToBounds(ContentScale.FillWidth, Alignment.TopCenter),
-                    clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(16.dp)),
+                    clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large),
                 )
             }
             val shown = accounts.firstOrNull { it.account.id == id }
             when {
                 id == null -> OverviewList(accounts, critical, samples, isRefreshing, now, tide, bounds, listScroll, onOpenDetail, onRefresh, onReconnect, onConnect)
                 shown != null -> Box(bounds(shown.account.id).fillMaxSize().background(Bg)) {
-                    Detail(shown, isRefreshing, now, onBack = { onOpenDetail(null) })
+                    Detail(shown, rememberSamples(shown, isRefreshing).orEmpty(), now, onBack = { onOpenDetail(null) })
                 }
             }
         }
     }
 }
 
-@Composable
-private fun ScreenColumn(scroll: ScrollState, side: Dp = 24.dp, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scroll)
-            .padding(horizontal = side)
-            .padding(top = 8.dp, bottom = bottomBarSpace()),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        content = content,
-    )
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun OverviewList(
+internal fun OverviewList(
     accounts: List<AccountUsage>,
     critical: CriticalWindow?,
     samples: List<UsageSample>?,
@@ -196,14 +195,14 @@ private fun OverviewList(
             if (accounts.any { it.signedIn && it.hasUsage }) {
                 Text(
                     stringResource(R.string.tank_legend),
-                    Modifier.padding(horizontal = 24.dp),
+                    Modifier.padding(horizontal = Space.xl),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MutedInk,
                 )
             }
             if (accounts.size == 1) {
                 Provider.entries.filter { provider -> accounts.none { it.account.provider == provider } }.forEach { provider ->
-                    ConnectCard(provider, onClick = { onConnect(provider) }, modifier = Modifier.padding(horizontal = 24.dp))
+                    ConnectCard(provider, onClick = { onConnect(provider) }, modifier = Modifier.padding(horizontal = Space.xl))
                 }
             }
         }
@@ -216,12 +215,12 @@ internal fun ConnectCard(provider: Provider, onClick: () -> Unit, modifier: Modi
     PaperCard(
         modifier
             .pressScale(source)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(MaterialTheme.shapes.large)
             .clickable(source, LocalIndication.current, role = Role.Button, onClick = onClick),
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(Space.l), verticalAlignment = Alignment.CenterVertically) {
             BrandIcon(provider.icon)
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Space.m))
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(R.string.accounts_connect, provider.title),
@@ -254,25 +253,25 @@ private fun AccountBlock(
     val press = if (opens) {
         Modifier
             .pressScale(source)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(MaterialTheme.shapes.large)
             .clickable(source, LocalIndication.current, role = Role.Button, onClick = onOpen)
     } else {
         Modifier
     }
     Column(
         modifier = Modifier
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = Space.m)
             .then(bounds)
             .then(press)
             .fillMaxWidth()
             .background(Bg)
             .animateContentSize()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = Space.m, vertical = Space.s),
+        verticalArrangement = Arrangement.spacedBy(Space.s),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BrandIcon(usage.account.provider.icon)
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(Space.s))
             Text(
                 text = usage.account.name,
                 modifier = Modifier.weight(1f),
@@ -311,7 +310,7 @@ private fun AccountBlock(
                         )
                     }
                 if (usage.error.isNotBlank()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                         ErrorText(usage.error)
                         if (usage.refreshedAt > 0L) {
                             Text(freshnessLabel(usage.refreshedAt), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
@@ -324,23 +323,13 @@ private fun AccountBlock(
 }
 
 @Composable
-internal fun ErrorText(error: String) {
-    Text(
-        text = error,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        style = MaterialTheme.typography.bodyMedium,
-        color = DangerInk,
-    )
-}
-
-@Composable
 private fun Windows(usage: AccountUsage, now: Long, tide: TideMotion) {
     if (LocalDensity.current.fontScale >= 1.3f) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
             usage.windows.forEach { WindowTank(it, now, tide, Modifier.fillMaxWidth()) }
         }
     } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
             usage.windows.forEach { WindowTank(it, now, tide, Modifier.weight(1f)) }
         }
     }
@@ -359,10 +348,18 @@ private fun WindowTank(window: WindowUsage, now: Long, tide: TideMotion, modifie
     val description = "$summary, $resets"
     Column(
         modifier = modifier.clearAndSetSemantics { contentDescription = description },
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.xs),
     ) {
+        Column {
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = Ink2)
+            RollingPercent(
+                window.percent,
+                MaterialTheme.typography.headlineSmall,
+                if (window.percent >= HIGH_USAGE_PERCENT) DangerInk else Ink,
+            )
+        }
         Tank(window, elapsed, tide)
-        Text(resets, Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodyMedium, color = Ink2)
+        Text(resets, style = MaterialTheme.typography.bodyMedium, color = Ink2)
     }
 }
 
@@ -377,55 +374,6 @@ internal fun resetsLabel(window: WindowUsage, now: Long): String = when (renewal
 }
 
 @Composable
-internal fun windowColor(window: WindowUsage): Color = when {
-    window.percent >= HIGH_USAGE_PERCENT -> DangerInk
-    window.kind == WindowKind.FiveHour -> Accent
-    else -> Ink2
-}
-
-@Composable
-private fun Tank(window: WindowUsage, elapsed: Float?, tide: TideMotion) {
-    val level by animateFloatAsState(window.percent / 100f, tween(900, easing = TideEasing), label = "level")
-    val water = windowColor(window)
-    val wet = if (water == Accent) OnAccent else SurfaceCream
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(SurfaceWarm)) {
-        TankFace(window, elapsed, Ink)
-        TankFace(
-            window,
-            elapsed,
-            wet,
-            Modifier.matchParentSize().drawWithContent {
-                val path = waterPath(level, tide, least = 4.dp, rest = 1.5.dp, swell = 2.5.dp, wavelength = 20.dp)
-                    ?: return@drawWithContent
-                drawPath(path, water)
-                clipPath(path) { this@drawWithContent.drawContent() }
-            },
-        )
-    }
-}
-
-@Composable
-private fun TankFace(window: WindowUsage, elapsed: Float?, color: Color, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 80.dp)
-            .drawBehind {
-                if (elapsed != null) {
-                    val thickness = 2.5.dp.toPx()
-                    val y = (size.height * (1f - elapsed)).coerceIn(thickness / 2, size.height - thickness / 2)
-                    drawLine(color, Offset(size.width - 28.dp.toPx(), y), Offset(size.width, y), thickness)
-                }
-            }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(stringResource(window.kind.label), style = MaterialTheme.typography.bodyMedium, color = color)
-        RollingPercent(window.percent, MaterialTheme.typography.headlineSmall, color)
-    }
-}
-
-@Composable
 private fun rememberSamples(usage: AccountUsage?, isRefreshing: Boolean): List<UsageSample>? {
     val context = LocalContext.current
     val samples by produceState<List<UsageSample>?>(null, usage, isRefreshing) {
@@ -435,13 +383,12 @@ private fun rememberSamples(usage: AccountUsage?, isRefreshing: Boolean): List<U
 }
 
 @Composable
-private fun Detail(usage: AccountUsage, isRefreshing: Boolean, now: Long, onBack: () -> Unit) {
+internal fun Detail(usage: AccountUsage, samples: List<UsageSample>, now: Long, onBack: () -> Unit) {
     val context = LocalContext.current
     val id = usage.account.id
     var kind by rememberSaveable(id) {
         mutableStateOf(criticalWindow(listOf(usage), now)?.window?.kind ?: usage.windows.first().kind)
     }
-    val samples = rememberSamples(usage, isRefreshing).orEmpty()
     val window = usage.windows.firstOrNull { it.kind == kind } ?: usage.windows.first()
     val pace = window.pace(now)
     val prediction = when (pace) {
@@ -454,10 +401,9 @@ private fun Detail(usage: AccountUsage, isRefreshing: Boolean, now: Long, onBack
 
     ScreenColumn(rememberScrollState()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+            IconButton(onClick = onBack, modifier = Modifier.offset(x = -IconButtonInset).size(48.dp)) {
                 Icon(AppIcons.Back, contentDescription = back, tint = Ink)
             }
-            Spacer(Modifier.width(8.dp))
             Text(usage.account.name, style = MaterialTheme.typography.titleLarge, color = Ink)
         }
         if (usage.windows.size > 1) {
@@ -468,7 +414,7 @@ private fun Detail(usage: AccountUsage, isRefreshing: Boolean, now: Long, onBack
             )
         }
         Column {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.Bottom) {
                 RollingPercent(window.percent, MaterialTheme.typography.displayMedium)
                 // Not alignByBaseline: the baseline would wobble while the number rolls.
                 Text(
@@ -486,7 +432,22 @@ private fun Detail(usage: AccountUsage, isRefreshing: Boolean, now: Long, onBack
         }
         val elapsed = window.elapsed(now)
         if (elapsed != null) {
-            TideChart(window, elapsed, pace, samples, now, prediction)
+            val rise = remember(window.kind) { Animatable(0f) }
+            LaunchedEffect(rise) { rise.animateTo(1f, tween(Motion.Water, easing = TideEasing)) }
+            Column {
+                Text("100%", style = MaterialTheme.typography.bodyMedium, color = MutedInk)
+                UsageChart(
+                    window,
+                    elapsed,
+                    pace,
+                    curve = windowCurve(window, samples, now),
+                    height = 180.dp,
+                    rise = { rise.value },
+                    modifier = Modifier.semantics { contentDescription = prediction },
+                    evenLine = true,
+                )
+                ChartTimes(window, elapsed, now)
+            }
             Text(stringResource(R.string.chart_legend), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
         }
         when (val renewal = renewal(window.resetAt, now)) {
@@ -520,100 +481,10 @@ private fun Detail(usage: AccountUsage, isRefreshing: Boolean, now: Long, onBack
 }
 
 @Composable
-private fun TideChart(
-    window: WindowUsage,
-    elapsed: Float,
-    pace: Pace,
-    samples: List<UsageSample>,
-    now: Long,
-    prediction: String,
-) {
-    val curve = windowCurve(window, samples, now)
-    val start = window.startAt
-    val runsOut = (pace as? Pace.RunsOut)?.let { (it.at - start).toFloat() / window.length }
-    val track = SurfaceWarm
-    val water = windowColor(window)
-    val even = Ink2
-    val dot = Ink
-    val danger = DangerInk
-    val reveal = remember(window.kind) { Animatable(0f) }
-    LaunchedEffect(reveal) { reveal.animateTo(1f, tween(450, delayMillis = 100, easing = TideEasing)) }
-    Canvas(
-        Modifier
-            .fillMaxWidth()
-            .height(180.dp)
-            .semantics { contentDescription = prediction },
-    ) {
-        fun point(time: Float, used: Float) = Offset(time * size.width, size.height * (1f - used))
-        clipPath(roundedPath(8.dp.toPx())) {
-            drawRect(track)
-            val surface = Path().apply {
-                curve.forEachIndexed { index, (time, used) ->
-                    val p = point(time, used)
-                    if (index == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
-                }
-            }
-            val area = Path().apply {
-                addPath(surface)
-                lineTo(curve.last().first * size.width, size.height)
-                lineTo(curve.first().first * size.width, size.height)
-                close()
-            }
-            clipRect(right = size.width * reveal.value) {
-                drawPath(area, water.copy(alpha = 0.55f))
-                drawPath(surface, water, style = Stroke(2.dp.toPx()))
-                drawLine(even, point(0f, 0f), point(1f, 1f), strokeWidth = 2.dp.toPx())
-            }
-        }
-        // Room around the edges so the dot is not cut when it sits on one.
-        val spill = 4.dp.toPx()
-        val shownTo = reveal.value * (size.width + 2 * spill) - spill
-        clipRect(left = -spill, top = -spill, right = shownTo, bottom = size.height + spill) {
-            val here = point(elapsed, window.percent / 100f)
-            if (runsOut != null) {
-                drawLine(
-                    danger,
-                    here,
-                    point(runsOut, 1f),
-                    strokeWidth = 2.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
-                )
-            }
-            drawCircle(dot, radius = 4.dp.toPx(), center = here)
-        }
-    }
-    ChartTimes(window, elapsed, now)
-}
-
-@Composable
-internal fun ChartTimes(window: WindowUsage, elapsed: Float, now: Long, side: Dp = 0.dp, after: Dp = 0.dp) {
-    val context = LocalContext.current
-    val start = window.startAt
-    Column {
-        if (elapsed in 0.2f..0.8f) {
-            Box(Modifier.fillMaxWidth().padding(end = after)) {
-                Text(
-                    stringResource(R.string.chart_now),
-                    modifier = Modifier.align(BiasAlignment(elapsed * 2f - 1f, -1f)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Ink,
-                )
-            }
-        }
-        fun endLabel(at: Long) =
-            if (window.kind == WindowKind.FiveHour) clockLabel(context, at, now) else dateLabel(context, at)
-        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth().padding(horizontal = side)) {
-            Text(endLabel(start), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
-            Text(endLabel(window.resetAt), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
-        }
-    }
-}
-
-@Composable
 private fun DailyHistory(samples: List<UsageSample>, now: Long, kind: WindowKind) {
     val zone = ZoneId.systemDefault()
     val days: List<DaySpend> = dailySpend(samples, Instant.ofEpochSecond(now).atZone(zone).toLocalDate(), zone, kind)
-    Column(modifier = Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = Modifier.padding(top = Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
         SectionTitle(stringResource(R.string.history_title))
         Text(
             stringResource(if (kind == WindowKind.Month) R.string.history_helper_month else R.string.history_helper),
@@ -627,8 +498,8 @@ private fun DailyHistory(samples: List<UsageSample>, now: Long, kind: WindowKind
         val max = days.maxOf { it.points ?: 0 }
         val top = maxOf(20, max).toFloat()
         val description = stringResource(R.string.history_description, days.last().points ?: 0, max)
-        val past = Ink2
-        val today = Accent
+        val past = ControlBorder
+        val today = Ink2
         val quota = Ink
         Canvas(
             Modifier
@@ -640,10 +511,11 @@ private fun DailyHistory(samples: List<UsageSample>, now: Long, kind: WindowKind
             val width = (size.width - space * (days.size - 1)) / days.size
             days.forEachIndexed { index, day ->
                 val height = (day.points ?: 0) / top * size.height
-                drawRect(
+                drawRoundRect(
                     color = if (index == days.lastIndex) today else past,
                     topLeft = Offset(index * (width + space), size.height - height),
                     size = Size(width, height),
+                    cornerRadius = CornerRadius(2.dp.toPx()),
                 )
             }
             val y = size.height * (1f - 100f / (kind.seconds / 86_400f) / top)
@@ -654,14 +526,9 @@ private fun DailyHistory(samples: List<UsageSample>, now: Long, kind: WindowKind
             Text(first, style = MaterialTheme.typography.bodyMedium, color = MutedInk)
             Text(stringResource(R.string.history_today), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
         }
+        Text(stringResource(R.string.history_legend), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
     }
 }
-
-private fun dateLabel(context: Context, epochSeconds: Long): String = DateUtils.formatDateTime(
-    context,
-    epochSeconds * 1000,
-    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_NO_YEAR,
-)
 
 @Composable
 internal fun freshnessLabel(timestamp: Long): String {
@@ -672,3 +539,90 @@ internal fun freshnessLabel(timestamp: Long): String {
         stringResource(R.string.usage_updated_minutes, minutes)
     }
 }
+
+@Composable
+internal fun TideHero(
+    critical: CriticalWindow?,
+    accounts: List<AccountUsage>,
+    samples: List<UsageSample>?,
+    now: Long,
+    tide: TideMotion,
+    onOpen: () -> Unit,
+) {
+    val context = LocalContext.current
+    val window = critical?.window
+    val pace = window?.pace(now)
+    val margin = Modifier.padding(horizontal = Space.xl)
+    val title = when {
+        critical == null ->
+            stringResource(if (accounts.none { it.hasUsage }) R.string.widget_waiting_data else R.string.renewal_awaiting)
+        pace is Pace.RunsOut -> stringResource(R.string.hero_runs_out, atLabel(context, pace.at, now))
+        critical.level == UsageLevel.Exhausted -> stringResource(R.string.status_limit_reached)
+        critical.level == UsageLevel.High -> stringResource(R.string.hero_high)
+        else -> stringResource(R.string.status_within_limits)
+    }
+    val subtitle = when {
+        window == null -> null
+        pace is Pace.RunsOut -> stringResource(R.string.hero_early, duration(window.resetAt - pace.at))
+        else -> {
+            val renewal = renewal(window.resetAt, now)
+            val countdown = if (renewal is Renewal.In) " · " + stringResource(R.string.resets_in, renewal.remaining) else ""
+            resetsLabel(window, now) + countdown
+        }
+    }
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .then(if (critical != null) Modifier.clickable(role = Role.Button, onClick = onOpen) else Modifier),
+    ) {
+        val source = critical?.let { "${it.account.label} · ${stringResource(it.window.kind.label)}" }
+        val refreshedAt = accounts.maxOf { it.refreshedAt }
+        val freshness = if (refreshedAt > 0L) freshnessLabel(refreshedAt) else null
+        if (LocalDensity.current.fontScale >= 1.3f) {
+            Column(margin) {
+                source?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MutedInk) }
+                freshness?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MutedInk) }
+            }
+        } else {
+            Row(margin.fillMaxWidth()) {
+                Text(source.orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MutedInk)
+                freshness?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MutedInk) }
+            }
+        }
+        Text(
+            text = title,
+            modifier = margin.padding(top = Space.xs),
+            style = MaterialTheme.typography.headlineMedium,
+            color = if (critical?.level == UsageLevel.Exhausted) DangerInk else Ink,
+        )
+        subtitle?.let { Text(it, margin, style = MaterialTheme.typography.bodyLarge, color = Ink2) }
+
+        val elapsed = window?.elapsed(now)
+        if (window != null && pace != null && elapsed != null) {
+            val wide = LocalConfiguration.current.screenWidthDp > 600
+            Column(
+                Modifier
+                    .padding(top = Space.m)
+                    .then(if (wide) margin else Modifier)
+                    .clearAndSetSemantics {},
+            ) {
+                Text("100%", margin, style = MaterialTheme.typography.bodyMedium, color = MutedInk)
+                UsageChart(
+                    window,
+                    elapsed,
+                    pace,
+                    curve = samples?.let { windowCurve(window, it, now) },
+                    height = 120.dp,
+                    rise = { tide.rise.value },
+                    modifier = if (wide) Modifier.clip(MaterialTheme.shapes.large) else Modifier,
+                    tail = AfterReset,
+                )
+                ChartTimes(window, elapsed, now, side = Space.xl, tail = AfterReset)
+            }
+        }
+    }
+}
+
+private val AfterReset = 42.dp
+

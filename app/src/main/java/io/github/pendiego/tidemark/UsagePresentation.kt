@@ -130,3 +130,6 @@ internal fun atLabel(context: Context, epochSeconds: Long, now: Long): String {
     val clock = clockLabel(context, epochSeconds, now)
     return if (isToday(epochSeconds, now)) context.getString(R.string.at_today, clock) else clock
 }
+
+internal fun List<WindowUsage>.headline(): WindowUsage =
+    filter { it.percent >= HIGH_USAGE_PERCENT }.maxByOrNull { it.percent } ?: first()

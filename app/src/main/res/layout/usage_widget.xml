@@ -31,18 +31,15 @@
                 android:src="@drawable/ic_brand_claude" />
 
             <TextView
+                style="@style/Widget.Tidemark.Title"
                 android:id="@+id/widget_first_title"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
-                android:fontFamily="serif"
                 android:singleLine="true"
-                android:text="Claude"
-                android:textColor="@color/ink"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:text="Claude" />
 
             <ImageView
                 android:layout_width="14dp"
@@ -65,22 +62,21 @@
                 android:orientation="vertical">
 
                 <TextView
+                    style="@style/Widget.Tidemark.Label"
+                    android:textSize="11sp"
                     android:id="@+id/widget_first_main_label"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:singleLine="true"
-                    android:text="@string/window_5h"
-                    android:textColor="@color/muted_ink"
-                    android:textSize="11sp" />
+                    android:text="@string/window_5h" />
 
                 <TextView
+                    style="@style/Widget.Tidemark.Percent"
                     android:id="@+id/widget_first_main_percent"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
                     android:singleLine="true"
                     android:text="--"
-                    android:textColor="@color/ink"
                     android:textSize="20sp" />
 
                 <ProgressBar
@@ -94,15 +90,15 @@
                     android:progressDrawable="@drawable/widget_meter_five" />
 
                 <TextView
+                    style="@style/Widget.Tidemark.Label"
+                    android:textSize="11sp"
                     android:id="@+id/widget_first_main_reset"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:ellipsize="end"
                     android:maxLines="2"
-                    android:text="--"
-                    android:textColor="@color/muted_ink"
-                    android:textSize="11sp" />
+                    android:text="--" />
             </LinearLayout>
 
             <ImageView
@@ -123,22 +119,21 @@
                 android:orientation="vertical">
 
                 <TextView
+                    style="@style/Widget.Tidemark.Label"
+                    android:textSize="11sp"
                     android:id="@+id/widget_first_other_label"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:singleLine="true"
-                    android:text="@string/window_7d"
-                    android:textColor="@color/muted_ink"
-                    android:textSize="11sp" />
+                    android:text="@string/window_7d" />
 
                 <TextView
+                    style="@style/Widget.Tidemark.Percent"
                     android:id="@+id/widget_first_other_percent"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
                     android:singleLine="true"
                     android:text="--"
-                    android:textColor="@color/ink"
                     android:textSize="20sp" />
 
                 <ProgressBar
@@ -152,26 +147,26 @@
                     android:progressDrawable="@drawable/widget_meter_week" />
 
                 <TextView
+                    style="@style/Widget.Tidemark.Label"
+                    android:textSize="11sp"
                     android:id="@+id/widget_first_other_reset"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:ellipsize="end"
                     android:maxLines="2"
-                    android:text="--"
-                    android:textColor="@color/muted_ink"
-                    android:textSize="11sp" />
+                    android:text="--" />
             </LinearLayout>
         </LinearLayout>
 
         <TextView
+            style="@style/Widget.Tidemark.Label"
+            android:textSize="11sp"
             android:id="@+id/widget_first_note"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/widget_set_up"
-            android:textColor="@color/muted_ink"
-            android:textSize="11sp"
             android:visibility="gone" />
     </LinearLayout>
 
@@ -206,18 +201,15 @@
                 android:src="@drawable/ic_brand_codex" />
 
             <TextView
+                style="@style/Widget.Tidemark.Title"
                 android:id="@+id/widget_second_title"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
-                android:fontFamily="serif"
                 android:singleLine="true"
-                android:text="Codex"
-                android:textColor="@color/ink"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:text="Codex" />
 
             <ImageView
                 android:layout_width="14dp"
@@ -240,22 +232,21 @@
                 android:orientation="vertical">
 
                 <TextView
+                    style="@style/Widget.Tidemark.Label"
+                    android:textSize="11sp"
                     android:id="@+id/widget_second_main_label"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:singleLine="true"
-                    android:text="@string/window_5h"
-                    android:textColor="@color/muted_ink"
-                    android:textSize="11sp" />
+                    android:text="@string/window_5h" />
 
                 <TextView
+                    style="@style/Widget.Tidemark.Percent"
                     android:id="@+id/widget_second_main_percent"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
                     android:singleLine="true"
                     android:text="--"
-                    android:textColor="@color/ink"
                     android:textSize="20sp" />
 
                 <ProgressBar
@@ -269,15 +260,15 @@
                     android:progressDrawable="@drawable/widget_meter_five" />
 
                 <TextView
+                    style="@style/Widget.Tidemark.Label"
+                    android:textSize="11sp"
                     android:id="@+id/widget_second_main_reset"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:ellipsize="end"
                     android:maxLines="2"
-                    android:text="--"
-                    android:textColor="@color/muted_ink"
-                    android:textSize="11sp" />
+                    android:text="--" />
             </LinearLayout>
 
             <ImageView
@@ -298,22 +289,21 @@
                 android:orientation="vertical">
 
                 <TextView
+                    style="@style/Widget.Tidemark.Label"
+                    android:textSize="11sp"
                     android:id="@+id/widget_second_other_label"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:singleLine="true"
-                    android:text="@string/window_7d"
-                    android:textColor="@color/muted_ink"
-                    android:textSize="11sp" />
+                    android:text="@string/window_7d" />
 
                 <TextView
+                    style="@style/Widget.Tidemark.Percent"
                     android:id="@+id/widget_second_other_percent"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
                     android:singleLine="true"
                     android:text="--"
-                    android:textColor="@color/ink"
                     android:textSize="20sp" />
 
                 <ProgressBar
@@ -327,26 +317,26 @@
                     android:progressDrawable="@drawable/widget_meter_week" />
 
                 <TextView
+                    style="@style/Widget.Tidemark.Label"
+                    android:textSize="11sp"
                     android:id="@+id/widget_second_other_reset"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:ellipsize="end"
                     android:maxLines="2"
-                    android:text="--"
-                    android:textColor="@color/muted_ink"
-                    android:textSize="11sp" />
+                    android:text="--" />
             </LinearLayout>
         </LinearLayout>
 
         <TextView
+            style="@style/Widget.Tidemark.Label"
+            android:textSize="11sp"
             android:id="@+id/widget_second_note"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/widget_waiting_data"
-            android:textColor="@color/muted_ink"
-            android:textSize="11sp"
             android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

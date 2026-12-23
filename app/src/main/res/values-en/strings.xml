@@ -48,9 +48,9 @@
     <string name="settings_language_section">Language</string>
     <string name="settings_language_helper">Applies to the phone and the watch.</string>
     <string name="settings_watch_section">On the watch</string>
-    <string name="settings_tile_title">7-day window on the Tile</string>
-    <string name="settings_tile_helper_two">With two accounts, the inner ring shows the second one.</string>
-    <string name="settings_tile_helper_one">Include 7 days when only one account is connected.</string>
+    <string name="settings_tile_title">Second window on the Tile</string>
+    <string name="settings_tile_helper_two">With more than one account, each one gets its own ring.</string>
+    <string name="settings_tile_helper_one">With a single account, the inner ring shows its next fullest window.</string>
     <string name="settings_alerts_section">Alerts</string>
     <string name="settings_high_alerts_title">High usage alerts</string>
     <string name="settings_high_alerts_helper">Warn when a window reaches 90% usage.</string>
@@ -150,6 +150,7 @@
     <string name="chart_legend">Water above the line: spending faster than time.</string>
     <string name="chart_now">now</string>
     <string name="history_today">today</string>
+    <string name="history_legend">Line: daily spend that lasts until reset.</string>
     <string name="detail_resets">Resets</string>
     <string name="history_title">By day</string>
     <string name="history_helper">How much of the 7-day limit you spent each day.</string>
@@ -162,6 +163,9 @@
     <string name="accounts_options">Options for %1$s</string>
     <string name="accounts_feature">Show on widget and watch</string>
     <string name="accounts_featured">On widget and watch</string>
+    <string name="accounts_set_active">Use on the watch face</string>
+    <string name="accounts_hide">Remove from widget and watch</string>
+    <string name="accounts_active">On the watch face</string>
     <string name="settings_pace_title">Warn if it runs out before reset</string>
     <string name="settings_pace_helper">One alert per window, when the current pace won\'t last until reset.</string>
     <string name="notification_pace_channel">Usage pace</string>

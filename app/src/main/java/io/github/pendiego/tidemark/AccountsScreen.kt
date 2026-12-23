@@ -1,16 +1,13 @@
 package io.github.pendiego.tidemark
 
-import androidx.compose.foundation.clickable
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -23,17 +20,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import io.github.pendiego.tidemark.data.Account
 import io.github.pendiego.tidemark.data.AccountUsage
 import io.github.pendiego.tidemark.data.Provider
+import io.github.pendiego.tidemark.design.AppIcons
+import io.github.pendiego.tidemark.design.AppSheet
+import io.github.pendiego.tidemark.design.BrandIcon
+import io.github.pendiego.tidemark.design.IconButtonInset
+import io.github.pendiego.tidemark.design.Ink
+import io.github.pendiego.tidemark.design.MutedInk
+import io.github.pendiego.tidemark.design.PaperCard
+import io.github.pendiego.tidemark.design.ScreenColumn
+import io.github.pendiego.tidemark.design.SecondaryButton
+import io.github.pendiego.tidemark.design.SheetOption
+import io.github.pendiego.tidemark.design.SheetTitle
+import io.github.pendiego.tidemark.design.Space
+import io.github.pendiego.tidemark.design.StatusInk
+import io.github.pendiego.tidemark.design.ViewHeading
+import io.github.pendiego.tidemark.design.icon
 
 @Composable
 internal fun AccountsScreen(
     accounts: List<AccountUsage>,
     onAdd: (Provider) -> Unit,
     onReconnect: (Account) -> Unit,
+    onFeature: (Account) -> Unit,
+    onHide: (Account) -> Unit,
     onSetActive: (Account) -> Unit,
     onRename: (Account) -> Unit,
     onRemove: (Account) -> Unit,
@@ -41,14 +55,7 @@ internal fun AccountsScreen(
     var optionsId by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp)
-            .padding(top = 8.dp, bottom = bottomBarSpace()),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
+    ScreenColumn(rememberScrollState(), gap = Space.l) {
         if (accounts.isEmpty()) {
             FirstUse(onAdd)
         } else {
@@ -60,13 +67,14 @@ internal fun AccountsScreen(
             Provider.entries.forEach { provider ->
                 val own = accounts.filter { it.account.provider == provider }
                 own.forEach { usage ->
-                    val featured = usage.slotted && usage.active
-                    val showFeatured = featured && accounts.any {
-                        it.account.id != usage.account.id && !(it.slotted && it.active)
-                    }
+                    val placement = listOfNotNull(
+                        stringResource(R.string.accounts_featured)
+                            .takeIf { usage.slotted && accounts.any { !it.slotted } },
+                        stringResource(R.string.accounts_active).takeIf { usage.active && own.size > 1 },
+                    ).joinToString(" · ")
                     AccountCard(
                         usage = usage,
-                        featured = showFeatured,
+                        placement = placement,
                         onOptions = { optionsId = usage.account.id },
                         onReconnect = { onReconnect(usage.account) },
                     )
@@ -85,8 +93,15 @@ internal fun AccountsScreen(
         }
         AppSheet(onDismiss = { optionsId = null }) {
             SheetTitle(account.name)
-            if (!(usage.slotted && usage.active)) {
-                SheetOption(stringResource(R.string.accounts_feature)) { choose(onSetActive) }
+            if (!usage.slotted) {
+                SheetOption(stringResource(R.string.accounts_feature)) { choose(onFeature) }
+            } else {
+                if (!usage.active) {
+                    SheetOption(stringResource(R.string.accounts_set_active)) { choose(onSetActive) }
+                }
+                if (accounts.any { it.account.id != account.id && it.slotted }) {
+                    SheetOption(stringResource(R.string.accounts_hide)) { choose(onHide) }
+                }
             }
             SheetOption(stringResource(R.string.accounts_rename)) { choose(onRename) }
             SheetOption(stringResource(R.string.accounts_disconnect), danger = true) { choose(onRemove) }
@@ -109,7 +124,7 @@ internal fun AccountsScreen(
 @Composable
 private fun AccountCard(
     usage: AccountUsage,
-    featured: Boolean,
+    placement: String,
     onOptions: () -> Unit,
     onReconnect: () -> Unit,
 ) {
@@ -118,12 +133,14 @@ private fun AccountCard(
     val stateColor = if (connected) StatusInk else MutedInk
     PaperCard {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = Space.l, top = Space.l - IconButtonInset, end = Space.l - IconButtonInset, bottom = Space.l),
+            verticalArrangement = Arrangement.spacedBy(Space.s),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.m),
             ) {
                 BrandIcon(account.provider.icon)
                 Text(
@@ -140,79 +157,68 @@ private fun AccountCard(
                     )
                 }
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            Column(
+                modifier = Modifier.padding(end = IconButtonInset),
+                verticalArrangement = Arrangement.spacedBy(Space.s),
             ) {
-                Icon(
-                    imageVector = if (connected) AppIcons.Check else AppIcons.Link,
-                    contentDescription = null,
-                    tint = stateColor,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(
-                    text = stringResource(if (connected) R.string.accounts_connected else R.string.accounts_disconnected),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = stateColor,
-                )
-            }
-            Text(
-                text = when (account.provider) {
-                    Provider.Claude -> stringResource(
-                        if (connected) R.string.accounts_claude_token_saved else R.string.accounts_claude_no_token,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Space.xs),
+                ) {
+                    Icon(
+                        imageVector = if (connected) AppIcons.Check else AppIcons.Link,
+                        contentDescription = null,
+                        tint = stateColor,
+                        modifier = Modifier.size(16.dp),
                     )
-                    Provider.Codex -> if (connected) {
-                        stringResource(R.string.accounts_codex_plan, usage.planType).trim()
-                    } else {
-                        stringResource(R.string.accounts_codex_disconnected)
-                    }
-                    Provider.OpenCode -> stringResource(
-                        if (connected) R.string.accounts_opencode_key_saved else R.string.accounts_opencode_no_key,
+                    Text(
+                        text = stringResource(if (connected) R.string.accounts_connected else R.string.accounts_disconnected),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = stateColor,
                     )
-                    Provider.Copilot -> if (connected) {
-                        stringResource(R.string.accounts_copilot_plan, usage.planType).trim()
-                    } else {
-                        stringResource(R.string.accounts_copilot_disconnected)
-                    }
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MutedInk,
-            )
-            if (featured) {
+                }
                 Text(
-                    text = stringResource(R.string.accounts_featured),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Ink,
+                    text = when (account.provider) {
+                        Provider.Claude -> stringResource(
+                            if (connected) R.string.accounts_claude_token_saved else R.string.accounts_claude_no_token,
+                        )
+                        Provider.Codex -> if (connected) {
+                            stringResource(R.string.accounts_codex_plan, usage.planType).trim()
+                        } else {
+                            stringResource(R.string.accounts_codex_disconnected)
+                        }
+                        Provider.OpenCode -> stringResource(
+                            if (connected) R.string.accounts_opencode_key_saved else R.string.accounts_opencode_no_key,
+                        )
+                        Provider.Copilot -> if (connected) {
+                            stringResource(R.string.accounts_copilot_plan, usage.planType).trim()
+                        } else {
+                            stringResource(R.string.accounts_copilot_disconnected)
+                        }
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MutedInk,
                 )
-            }
-            if (!connected) {
-                SecondaryButton(text = stringResource(R.string.accounts_reconnect), onClick = onReconnect)
+                if (placement.isNotEmpty()) {
+                    Text(
+                        text = placement,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Ink,
+                    )
+                }
+                if (!connected) {
+                    SecondaryButton(text = stringResource(R.string.accounts_reconnect), onClick = onReconnect)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun SheetOption(text: String, icon: Int? = null, danger: Boolean = false, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (icon != null) BrandIcon(icon)
-        Text(text = text, style = MaterialTheme.typography.titleMedium, color = if (danger) DangerInk else Ink)
-    }
-}
-
-@Composable
 internal fun PrivacyNote() {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = Space.s),
+        horizontalArrangement = Arrangement.spacedBy(Space.m),
     ) {
         Icon(
             imageVector = AppIcons.Lock,
@@ -220,7 +226,7 @@ internal fun PrivacyNote() {
             tint = MutedInk,
             modifier = Modifier.padding(top = 2.dp).size(24.dp),
         )
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             Text(
                 text = stringResource(R.string.accounts_privacy_title),
                 style = MaterialTheme.typography.titleMedium,
@@ -234,3 +240,29 @@ internal fun PrivacyNote() {
         }
     }
 }
+
+@Composable
+internal fun FirstUse(onConnect: (Provider) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.l)) {
+        ViewHeading(stringResource(R.string.status_signed_out), stringResource(R.string.usage_connect_body))
+        Provider.entries.forEach { provider ->
+            ConnectCard(provider, onClick = { onConnect(provider) })
+        }
+    }
+}
+
+internal val Provider.connectBody: Int
+    @StringRes get() = when (this) {
+        Provider.Claude -> R.string.connect_claude_body
+        Provider.Codex -> R.string.connect_codex_body
+        Provider.OpenCode -> R.string.connect_opencode_body
+        Provider.Copilot -> R.string.connect_copilot_body
+    }
+
+internal val Provider.disconnectBody: Int
+    @StringRes get() = when (this) {
+        Provider.Claude -> R.string.accounts_disconnect_claude_body
+        Provider.Codex -> R.string.accounts_disconnect_codex_body
+        Provider.OpenCode -> R.string.accounts_disconnect_opencode_body
+        Provider.Copilot -> R.string.accounts_disconnect_copilot_body
+    }

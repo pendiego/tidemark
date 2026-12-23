@@ -6,61 +6,24 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import android.os.Bundle
+import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -68,21 +31,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -110,18 +66,29 @@ import io.github.pendiego.tidemark.data.accountUsages
 import io.github.pendiego.tidemark.data.providerVault
 import io.github.pendiego.tidemark.data.startDeviceLogin
 import io.github.pendiego.tidemark.data.userMessage
+import io.github.pendiego.tidemark.design.AppSheet
+import io.github.pendiego.tidemark.design.AppTextField
+import io.github.pendiego.tidemark.design.Bg
+import io.github.pendiego.tidemark.design.DangerButton
+import io.github.pendiego.tidemark.design.Motion
+import io.github.pendiego.tidemark.design.MutedInk
+import io.github.pendiego.tidemark.design.PrimaryButton
+import io.github.pendiego.tidemark.design.SecondaryButton
+import io.github.pendiego.tidemark.design.SheetTitle
+import io.github.pendiego.tidemark.design.TidemarkTheme
+import io.github.pendiego.tidemark.design.rememberTideMotion
 import io.github.pendiego.tidemark.widget.UsageWidgetProvider
+import java.io.IOException
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
-import java.net.SocketException
-import java.net.SocketTimeoutException
-import java.net.UnknownHostException
-import java.time.Instant
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -165,12 +132,6 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-}
-
-private enum class PhoneTab(@StringRes val labelRes: Int, val icon: ImageVector?) {
-    Usage(R.string.nav_usage, null), // drawn by TideIcon
-    Accounts(R.string.nav_accounts, AppIcons.Accounts),
-    Settings(R.string.nav_settings, AppIcons.Settings),
 }
 
 @Composable
@@ -460,9 +421,9 @@ private fun TidemarkApp(
         deviceStatus = context.getString(R.string.device_login_waiting)
     }
 
-    fun feature(account: Account) {
+    fun changeAccount(change: () -> Unit) {
         scope.launch {
-            withContext(Dispatchers.IO) { refreshManager.feature(account) }
+            withContext(Dispatchers.IO) { change() }
             reloadAccounts()
         }
     }
@@ -512,14 +473,14 @@ private fun TidemarkApp(
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
 
-    MaterialTheme(colorScheme = phoneColorScheme(), typography = AppTypography) {
+    TidemarkTheme {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = Bg,
         ) {
             AnimatedContent(
                 targetState = onboarding,
-                transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) },
+                transitionSpec = { fadeIn(tween(Motion.Base)) togetherWith fadeOut(tween(Motion.Exit)) },
                 label = "onboarding",
             ) { showOnboarding ->
                 if (showOnboarding) {
@@ -536,26 +497,17 @@ private fun TidemarkApp(
                         onFinish = { onboarding = false },
                     )
                 } else {
-                    // No bottom inset here: the content scrolls under the floating tab bar, down to the screen edge.
-                    val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-                    Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(insets), contentAlignment = Alignment.TopCenter) {
-                Column(modifier = Modifier.widthIn(max = 600.dp).fillMaxSize()) {
-                    AppHeader(
+                    AppFrame(
+                        tab = tab,
                         showRefresh = tab == PhoneTab.Usage && accounts.any { it.signedIn },
                         isRefreshing = isRefreshing,
                         onRefresh = refresh,
-                    )
-                    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-                    val slide = with(LocalDensity.current) { 24.dp.roundToPx() } * if (rtl) -1 else 1
-                    AnimatedContent(
-                        targetState = tab,
-                        modifier = Modifier.weight(1f),
-                        transitionSpec = {
-                            val offset = if (targetState > initialState) slide else -slide
-                            (slideInHorizontally(tween(220, easing = TideEasing)) { offset } + fadeIn(tween(220))) togetherWith
-                                (slideOutHorizontally(tween(220, easing = TideEasing)) { -offset } + fadeOut(tween(90)))
+                        worstPercent = worstPercent(accounts, now),
+                        tide = tide,
+                        onSelect = {
+                            if (it == PhoneTab.Usage) detailId = null
+                            tab = it
                         },
-                        label = "tab",
                     ) { shownTab ->
                         when (shownTab) {
                             PhoneTab.Usage -> UsageScreen(
@@ -575,7 +527,9 @@ private fun TidemarkApp(
                                 accounts = accounts,
                                 onAdd = { openSignIn(it, null) },
                                 onReconnect = reconnect,
-                                onSetActive = ::feature,
+                                onFeature = { changeAccount { refreshManager.feature(it) } },
+                                onHide = { changeAccount { refreshManager.hide(it) } },
+                                onSetActive = { changeAccount { refreshManager.setActive(it) } },
                                 onRename = {
                                     renaming = it
                                     renameText = it.name
@@ -631,18 +585,6 @@ private fun TidemarkApp(
                         }
                     }
                 }
-                BottomNav(
-                    selected = tab,
-                    worstPercent = worstPercent(accounts, now),
-                    tide = tide,
-                    onSelect = {
-                        if (it == PhoneTab.Usage) detailId = null
-                        tab = it
-                    },
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
-                    }
-                }
             }
 
             tokenProvider?.let { provider ->
@@ -683,14 +625,10 @@ private fun TidemarkApp(
                 renaming?.let { account ->
                     AppSheet(onDismiss = { renaming = null }) {
                         SheetTitle(stringResource(R.string.accounts_rename_title))
-                        OutlinedTextField(
+                        AppTextField(
                             value = renameText,
                             onValueChange = { renameText = it.take(MAX_ACCOUNT_NAME) },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            label = { Text(stringResource(R.string.accounts_rename_label)) },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = appFieldColors(),
+                            label = stringResource(R.string.accounts_rename_label),
                         )
                         PrimaryButton(
                             text = stringResource(R.string.accounts_rename_save),
@@ -723,111 +661,3 @@ private fun TidemarkApp(
         }
     }
 }
-
-@Composable
-private fun AppHeader(showRefresh: Boolean, isRefreshing: Boolean, onRefresh: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 72.dp)
-            .padding(horizontal = 24.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Wordmark()
-        AnimatedVisibility(
-            visible = showRefresh,
-            enter = fadeIn(tween(150)) + scaleIn(tween(150), initialScale = 0.9f),
-            exit = fadeOut(tween(90)),
-        ) {
-            val description = stringResource(R.string.usage_refresh_action)
-            IconButton(
-                onClick = onRefresh,
-                enabled = !isRefreshing,
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(SurfaceWarm, CircleShape)
-                    .semantics { contentDescription = description },
-            ) {
-                if (isRefreshing) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Ink2, strokeWidth = 2.dp)
-                } else {
-                    Icon(imageVector = AppIcons.Refresh, contentDescription = null, tint = Ink)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BottomNav(
-    selected: PhoneTab,
-    worstPercent: Int?,
-    tide: TideMotion,
-    onSelect: (PhoneTab) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val density = LocalDensity.current
-    // Larger system fonts would push the labels out of their slots.
-    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
-        Surface(
-            modifier = modifier
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = NavBarMargin)
-                .widthIn(max = 328.dp),
-            shape = CircleShape,
-            color = SurfaceWarm,
-            border = BorderStroke(1.dp, PaperLine),
-            shadowElevation = 6.dp,
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectableGroup()
-                    .padding(4.dp)
-                    .slidingPill(selected.ordinal, PhoneTab.entries.size, gap = 0.dp, corner = 40.dp),
-            ) {
-                PhoneTab.entries.forEach { tab ->
-                    val active = tab == selected
-                    val iconTint by animateColorAsState(if (active) AccentActive else MutedInk, tween(200), label = "navIcon")
-                    val textColor by animateColorAsState(if (active) Ink else MutedInk, tween(200), label = "navText")
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 56.dp)
-                            .clip(CircleShape)
-                            .selectable(selected = active, role = Role.Tab, onClick = { onSelect(tab) }),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        val icon = tab.icon
-                        if (icon == null) {
-                            TideIcon(worstPercent, iconTint, tide)
-                        } else {
-                            Icon(imageVector = icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(24.dp))
-                        }
-                        Text(
-                            text = stringResource(tab.labelRes),
-                            modifier = Modifier.padding(top = 2.dp),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = textColor,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun appFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedContainerColor = SurfaceCream,
-    unfocusedContainerColor = SurfaceCream,
-    focusedBorderColor = Accent,
-    unfocusedBorderColor = ControlBorder,
-    focusedLabelColor = AccentActive,
-    unfocusedLabelColor = MutedInk,
-    cursorColor = Accent,
-)

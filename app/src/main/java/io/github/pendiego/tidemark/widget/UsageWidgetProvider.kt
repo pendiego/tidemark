@@ -16,17 +16,21 @@ import io.github.pendiego.tidemark.Pace
 import io.github.pendiego.tidemark.R
 import io.github.pendiego.tidemark.WindowKind
 import io.github.pendiego.tidemark.WindowUsage
+import io.github.pendiego.tidemark.brand.R as BrandR
 import io.github.pendiego.tidemark.clockLabel
 import io.github.pendiego.tidemark.data.AccountUsage
 import io.github.pendiego.tidemark.data.HIGH_USAGE_PERCENT
 import io.github.pendiego.tidemark.data.UsageRefreshScheduler
 import io.github.pendiego.tidemark.data.accountUsages
-import io.github.pendiego.tidemark.icon
+import io.github.pendiego.tidemark.design.colorRes
+import io.github.pendiego.tidemark.design.icon
+import io.github.pendiego.tidemark.headline
 import io.github.pendiego.tidemark.isToday
 import io.github.pendiego.tidemark.pace
+import io.github.pendiego.tidemark.shortLabel
 import java.time.Instant
 
-private class WindowViews(val label: Int, val percent: Int, val progress: Int, val reset: Int)
+private class WindowViews(val label: Int?, val percent: Int, val progress: Int, val reset: Int)
 
 private class WidgetBlock(
     val section: Int,
@@ -87,7 +91,7 @@ private val secondBlock = WidgetBlock(
     ),
 )
 
-private enum class WidgetSize(val layout: Int, val width: Float, val height: Float) {
+internal enum class WidgetSize(val layout: Int, val width: Float, val height: Float) {
     Compact(R.layout.usage_widget_compact, 110f, 100f),
     Wide(R.layout.usage_widget_wide, 270f, 100f),
     Full(R.layout.usage_widget, 270f, 230f),
@@ -118,9 +122,10 @@ class UsageWidgetProvider : AppWidgetProvider() {
             manager.updateAppWidget(ids, views)
         }
 
-        private fun buildViews(context: Context, size: WidgetSize, usages: List<AccountUsage>, now: Long): RemoteViews {
+        internal fun buildViews(context: Context, size: WidgetSize, usages: List<AccountUsage>, now: Long): RemoteViews {
             val slots = usages.filter { it.slotted }
             val shown = slots.filter { it.signedIn }.ifEmpty { slots.take(1) }
+            if (shown.size > 2) return buildList(context, size, shown, now)
             val second = shown.getOrNull(1)
             return RemoteViews(context.packageName, size.layout).apply {
                 bindBlock(context, size, firstBlock, shown.getOrNull(0), shown = true, now)
@@ -129,6 +134,14 @@ class UsageWidgetProvider : AppWidgetProvider() {
                 setOnClickPendingIntent(android.R.id.background, launchIntent(context))
             }
         }
+
+        private fun buildList(context: Context, size: WidgetSize, shown: List<AccountUsage>, now: Long) =
+            RemoteViews(context.packageName, R.layout.usage_widget_list).apply {
+                // The launcher reapplies onto the existing view: without this the rows pile up on every update.
+                removeAllViews(android.R.id.background)
+                shown.forEach { addView(android.R.id.background, buildRow(context, size, it, now)) }
+                setOnClickPendingIntent(android.R.id.background, launchIntent(context))
+            }
 
         private fun launchIntent(context: Context): PendingIntent {
             val intent = Intent(context, MainActivity::class.java)
@@ -158,7 +171,7 @@ private fun RemoteViews.bindBlock(
     setContentDescription(block.icon, title)
     setTextViewText(block.title, title)
     val windows = usage?.takeIf { it.hasUsage }?.windows.orEmpty()
-    val data = windows.firstOrNull()
+    val data = if (size == WidgetSize.Compact && windows.isNotEmpty()) windows.headline() else windows.firstOrNull()
     setViewVisibility(block.metrics, visibleIf(data != null))
     setViewVisibility(block.note, visibleIf(data == null))
     if (data == null) {
@@ -173,16 +186,59 @@ private fun RemoteViews.bindBlock(
     if (other != null) bindWindow(context, size, block.windowViews[1], other, now)
 }
 
+private val rowWindow = WindowViews(
+    label = null,
+    percent = R.id.widget_row_percent,
+    progress = R.id.widget_row_progress,
+    reset = R.id.widget_row_reset,
+)
+
+private fun buildRow(context: Context, size: WidgetSize, usage: AccountUsage, now: Long): RemoteViews {
+    val full = size == WidgetSize.Full
+    val layout = if (full) R.layout.usage_widget_row_full else R.layout.usage_widget_row
+    return RemoteViews(context.packageName, layout).apply {
+        setImageViewResource(R.id.widget_row_icon, usage.account.provider.icon)
+        setContentDescription(R.id.widget_row_icon, usage.account.label)
+        setTextViewText(R.id.widget_row_name, usage.account.name)
+        if (size == WidgetSize.Compact) {
+            setViewVisibility(R.id.widget_row_name, View.GONE)
+            setViewVisibility(R.id.widget_row_reset, View.GONE)
+        }
+        val windows = usage.windows.takeIf { usage.hasUsage }.orEmpty()
+        val data = if (windows.isEmpty()) null else windows.headline()
+        if (data == null) {
+            setTextViewText(R.id.widget_row_percent, "--")
+            setProgressBar(R.id.widget_row_progress, 100, 0, false)
+            setTextViewText(R.id.widget_row_reset, context.getString(R.string.widget_waiting_data))
+        } else {
+            bindWindow(context, if (full) WidgetSize.Wide else WidgetSize.Compact, rowWindow, data, now)
+        }
+        if (full) {
+            val other = windows.filter { it != data }.maxByOrNull { it.percent }
+            setViewVisibility(R.id.widget_row_other, visibleIf(other != null))
+            if (other != null) {
+                setTextViewText(R.id.widget_row_other, "${other.kind.shortLabel(context)} ${other.percent}%")
+                val color = if (other.percent >= HIGH_USAGE_PERCENT) BrandR.color.danger_ink else BrandR.color.ink
+                setTextColorRes(context, R.id.widget_row_other, color)
+            }
+        }
+    }
+}
+
 private fun RemoteViews.bindWindow(context: Context, size: WidgetSize, ids: WindowViews, window: WindowUsage, now: Long) {
     val pace = window.pace(now)
     val label = context.getString(window.kind.label)
-    setTextViewText(ids.label, label)
+    ids.label?.let { setTextViewText(it, label) }
     setTextViewText(ids.percent, "${window.percent}%")
     setProgressBar(ids.progress, 100, window.percent.coerceIn(0, 100), false)
     setContentDescription(ids.progress, label)
+    // Below API 31 the bar keeps the colour of its position (widget_meter_five / widget_meter_week).
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        setColorStateList(ids.progress, "setProgressTintList", window.colorRes)
+    }
     setTextViewText(ids.reset, resetText(context, size, window, pace, now))
-    setTextColorRes(context, ids.percent, if (window.percent >= HIGH_USAGE_PERCENT) R.color.danger_ink else R.color.ink)
-    setTextColorRes(context, ids.reset, if (pace is Pace.RunsOut) R.color.danger_ink else R.color.muted_ink)
+    setTextColorRes(context, ids.percent, if (window.percent >= HIGH_USAGE_PERCENT) BrandR.color.danger_ink else BrandR.color.ink)
+    setTextColorRes(context, ids.reset, if (pace is Pace.RunsOut) BrandR.color.danger_ink else BrandR.color.muted_ink)
 }
 
 private fun resetText(context: Context, size: WidgetSize, window: WindowUsage, pace: Pace, now: Long): String {

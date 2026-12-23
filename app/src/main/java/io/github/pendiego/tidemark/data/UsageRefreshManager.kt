@@ -46,6 +46,11 @@ class UsageRefreshManager(
         publish()
     }
 
+    fun hide(account: Account) {
+        registry.hide(account)
+        publish()
+    }
+
     fun rename(account: Account, name: String) {
         registry.rename(account.id, name)
         publish()
@@ -130,7 +135,7 @@ class UsageRefreshManager(
                 UsageHistory(appContext, account.id).record(usageSample(now / 1000, refreshed.windows))
                 repository.save(refreshed)
                 repository.markRefreshedAt(now)
-                if (!isHighUsage(current.windows) && isHighUsage(refreshed.windows)) {
+                if (crossedHighUsage(current.windows, refreshed.windows)) {
                     usageAlertNotifier.notifyHighUsage(account, refreshed.windows)
                 }
             }

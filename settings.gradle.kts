@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 rootProject.name = "Tidemark"
 include(":app")
 include(":wear")
+include(":brand")

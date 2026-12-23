@@ -70,17 +70,18 @@ class AccountRegistry(context: Context) {
     }
 
     fun feature(account: Account) = synchronized(LOCK) {
-        val existing = readList().map { it.id }.toSet()
-        val picked = slotPicks().filter { it in existing }
-        val slots = ((picked - account.id) + account.id).takeLast(2)
         prefs.edit()
             .putString(activeKey(account.provider), account.id)
-            .putString(KEY_SLOTS, slots.joinToString(","))
+            .putString(KEY_HIDDEN, (hiddenIds() - account.id).joinToString(","))
             .apply()
     }
 
-    internal fun slotPicks(): List<String> = synchronized(LOCK) {
-        prefs.getString(KEY_SLOTS, "").orEmpty().split(",").filter { it.isNotBlank() }
+    fun hide(account: Account) = synchronized(LOCK) {
+        prefs.edit().putString(KEY_HIDDEN, (hiddenIds() + account.id).joinToString(",")).apply()
+    }
+
+    internal fun hiddenIds(): Set<String> = synchronized(LOCK) {
+        prefs.getString(KEY_HIDDEN, "").orEmpty().split(",").filter { it.isNotBlank() }.toSet()
     }
 
     fun rename(id: String, name: String) = synchronized(LOCK) {
@@ -96,6 +97,7 @@ class AccountRegistry(context: Context) {
         if (prefs.getString(activeKey(removed.provider), null) == id) {
             prefs.edit().remove(activeKey(removed.provider)).apply()
         }
+        prefs.edit().putString(KEY_HIDDEN, (hiddenIds() - id).joinToString(",")).apply()
     }
 
     private fun addLocked(provider: Provider): Account {
@@ -157,16 +159,18 @@ class AccountRegistry(context: Context) {
         const val KEY_LIST = "list"
         const val KEY_NEXT_ID = "next_id"
         const val KEY_MIGRATED = "migrated"
-        const val KEY_SLOTS = "slots"
+        const val KEY_HIDDEN = "hidden"
         const val LEGACY_CLAUDE_VAULT = "token_vault"
         const val LEGACY_CODEX_VAULT = "codex_vault"
     }
 }
 
-/** Up to two accounts on the widget and Tile: picks first, then active, then the rest; returned in account-list order. */
-internal fun slotAccounts(accounts: List<Account>, picked: List<String>, active: Set<String>): List<Account> =
-    accounts.sortedBy { if (it.id in picked) 0 else if (it.id in active) 1 else 2 }
-        .take(2)
+internal const val MAX_SLOTS = 4
+
+internal fun slotAccounts(accounts: List<Account>, hidden: Set<String>, active: Set<String>): List<Account> =
+    accounts.filter { it.id !in hidden }
+        .sortedBy { if (it.id in active) 0 else 1 }
+        .take(MAX_SLOTS)
         .sortedBy(accounts::indexOf)
 
 /** Every account with its stored usage; reads the keystore, so call off the main thread. */
@@ -174,7 +178,7 @@ internal fun accountUsages(context: Context): List<AccountUsage> {
     val registry = AccountRegistry(context)
     val accounts = registry.all()
     val activeIds = Provider.entries.mapNotNull { registry.active(it)?.id }.toSet()
-    val slottedIds = slotAccounts(accounts, registry.slotPicks(), activeIds).map { it.id }.toSet()
+    val slottedIds = slotAccounts(accounts, registry.hiddenIds(), activeIds).map { it.id }.toSet()
     return accounts.map { account ->
         val active = account.id in activeIds
         val slotted = account.id in slottedIds

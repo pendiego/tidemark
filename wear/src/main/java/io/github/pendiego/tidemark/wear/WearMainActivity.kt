@@ -1,9 +1,11 @@
 package io.github.pendiego.tidemark.wear
 
 import android.Manifest
+import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -20,17 +22,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,19 +49,23 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -61,6 +73,17 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.Wearable
+import io.github.pendiego.tidemark.wear.design.ControlBorder
+import io.github.pendiego.tidemark.wear.design.DangerInk
+import io.github.pendiego.tidemark.wear.design.Ink
+import io.github.pendiego.tidemark.wear.design.Ink2
+import io.github.pendiego.tidemark.wear.design.NumberUnitCompactSpan
+import io.github.pendiego.tidemark.wear.design.NumberUnitSpan
+import io.github.pendiego.tidemark.wear.design.SurfaceWarm
+import io.github.pendiego.tidemark.wear.design.TidemarkWearTheme
+import io.github.pendiego.tidemark.wear.design.WearBg
+import io.github.pendiego.tidemark.wear.design.WearType
+import io.github.pendiego.tidemark.wear.design.windowColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -100,6 +123,9 @@ class WearMainActivity : ComponentActivity() {
                         onSettingsClick = {
                             startActivity(Intent(this, WearSettingsActivity::class.java))
                         },
+                        initialAccountId = intent.getStringExtra(EXTRA_ACCOUNT),
+                        highlights = store.highlights(),
+                        onHighlight = store::saveHighlight,
                     )
                 }
             }
@@ -145,91 +171,139 @@ class WearMainActivity : ComponentActivity() {
         accounts = store.readAccounts()
     }
 
-    private companion object {
+    internal companion object {
         const val MINUTE_MS = 60_000L
+        const val EXTRA_ACCOUNT = "account"
+
+        fun openIntent(context: Context, accountId: String?): PendingIntent = PendingIntent.getActivity(
+            context,
+            accountId?.hashCode() ?: 0,
+            Intent(context, WearMainActivity::class.java)
+                .putExtra(EXTRA_ACCOUNT, accountId)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 }
 
 @Composable
-private fun WearMainScreen(
+internal fun WearMainScreen(
     accounts: List<WearAccount>,
     nowMs: Long,
     onSettingsClick: () -> Unit,
+    initialAccountId: String? = null,
+    highlights: Map<String, String> = emptyMap(),
+    onHighlight: (accountId: String, kind: String) -> Unit = { _, _ -> },
+    timeText: @Composable () -> Unit = { TimeText() },
 ) {
-    // One page per account; an empty list keeps the "connect the phone" page.
-    val pageCount = accounts.size.coerceAtLeast(1)
-    val pagerState = rememberPagerState { pageCount }
+    // Held here, not in the page: the pager drops pages that scroll away.
+    val picks = remember { highlights.toList().toMutableStateMap() }
+    val slots = accounts.slots()
+    val overview = slots.size > 2
+    val offset = if (overview) 1 else 0
+    val pageCount = (accounts.size + offset).coerceAtLeast(1)
+    val initialPage = initialAccountId
+        ?.let { id -> accounts.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.plus(offset) }
+        ?: 0
+    val pagerState = rememberPagerState(initialPage = initialPage) { pageCount }
+    val scope = rememberCoroutineScope()
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val small = screenWidthDp < 225
+    val side = if (small) 32.dp else 40.dp
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(WearInk),
+            .background(WearBg),
     ) {
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
-            val account = accounts.getOrNull(page)
+            val isOverview = overview && page == 0
+            val account = if (isOverview) null else accounts.getOrNull(page - offset)
             Box(modifier = Modifier.fillMaxSize()) {
-                if (account != null && account.hasUsage) {
-                    UsageRings(percentages = account.windows.map { it.percent })
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(start = 40.dp, top = 62.dp, end = 40.dp),
-                    contentAlignment = Alignment.TopCenter,
-                ) {
-                    val provider = account?.provider
-                    val brandDrawable = brandRes(provider.orEmpty())
-                    val tintBrand = provider != null && provider != "claude"
-                    when {
-                        account == null -> UnconnectedContent(
-                            name = "Claude",
-                            brandRes = brandDrawable,
-                            tintBrand = false,
-                            title = stringResource(R.string.wear_connect_phone),
-                            body = stringResource(R.string.wear_configure_account),
-                        )
-                        account.hasUsage -> UsageContent(
-                            name = account.label,
-                            brandRes = brandDrawable,
-                            tintBrand = tintBrand,
-                            windows = account.windows,
-                            nowMs = nowMs,
-                            stale = account.isStale(nowMs),
-                        )
-                        account.signedIn -> UnconnectedContent(
-                            name = account.label,
-                            brandRes = brandDrawable,
-                            tintBrand = tintBrand,
-                            title = stringResource(R.string.wear_waiting_data),
-                            body = null,
-                        )
-                        else -> UnconnectedContent(
-                            name = account.label,
-                            brandRes = brandDrawable,
-                            tintBrand = tintBrand,
-                            title = stringResource(R.string.wear_connect_phone),
-                            body = stringResource(R.string.wear_configure_account),
-                        )
+                if (isOverview) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        UsageOverview(slots) { target ->
+                            val targetPage = accounts.indexOf(target) + offset
+                            scope.launch { pagerState.animateScrollToPage(targetPage) }
+                        }
                     }
+                } else {
+                    val windows = account?.takeIf { it.hasUsage }?.windows.orEmpty()
+                    val selected = windows.firstOrNull { it.kind == picks[account?.id] }
+                        ?: windows.takeIf { it.isNotEmpty() }?.headline()
+                    val compact = small && windows.size > 1
+                    if (selected != null) {
+                        UsageRings(windows = windows, selected = selected)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(start = side, top = if (compact) 51.dp else if (small) 56.dp else 60.dp, end = side),
+                        contentAlignment = Alignment.TopCenter,
+                    ) {
+                        val brandDrawable = account?.let { brandRes(it.provider) }
+                        val tintBrand = account != null && account.provider != "claude"
+                        when {
+                            account == null -> UnconnectedContent(
+                                name = stringResource(R.string.app_name),
+                                brandRes = null,
+                                tintBrand = false,
+                                title = stringResource(R.string.wear_connect_phone),
+                                body = stringResource(R.string.wear_configure_account),
+                            )
+                            selected != null -> UsageContent(
+                                name = account.label,
+                                brandRes = brandDrawable!!,
+                                tintBrand = tintBrand,
+                                windows = windows,
+                                selected = selected,
+                                onSelect = { kind ->
+                                    picks[account.id] = kind
+                                    onHighlight(account.id, kind)
+                                },
+                                nowMs = nowMs,
+                                stale = account.isStale(nowMs),
+                                small = small,
+                                compact = compact,
+                            )
+                            account.signedIn -> UnconnectedContent(
+                                name = account.label,
+                                brandRes = brandDrawable,
+                                tintBrand = tintBrand,
+                                title = stringResource(R.string.wear_waiting_data),
+                                body = null,
+                            )
+                            else -> UnconnectedContent(
+                                name = account.label,
+                                brandRes = brandDrawable,
+                                tintBrand = tintBrand,
+                                title = stringResource(R.string.wear_connect_phone),
+                                body = stringResource(R.string.wear_configure_account),
+                            )
+                        }
+                    }
+                    // Clears TimeText.
+                    SettingsButton(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = if (compact) 12.dp else 16.dp),
+                        onClick = onSettingsClick,
+                    )
                 }
-                // Clears TimeText.
-                SettingsButton(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = 22.dp),
-                    onClick = onSettingsClick,
-                )
                 if (pageCount > 1) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(bottom = 24.dp),
+                            .padding(bottom = if (isOverview) 14.dp else 24.dp),
                     ) {
                         PageDots(count = pageCount, current = page)
                     }
                 }
             }
         }
-        TimeText()
+        timeText()
     }
 }
 
@@ -239,78 +313,82 @@ private fun UsageContent(
     brandRes: Int,
     tintBrand: Boolean,
     windows: List<WearWindow>,
+    selected: WearWindow,
+    onSelect: (kind: String) -> Unit,
     nowMs: Long,
     stale: Boolean,
+    small: Boolean,
+    compact: Boolean,
 ) {
-    val first = windows.firstOrNull()
+    val context = LocalContext.current
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ProviderRow(name = name, brandRes = brandRes, tintBrand = tintBrand)
-        if (first != null) {
-            Text(
-                text = percentText(first.percent),
-                modifier = Modifier.padding(top = 1.dp),
-                color = WearAccent,
-                style = NumberStyle.copy(fontSize = 36.sp, fontWeight = FontWeight.SemiBold),
-                maxLines = 1,
-            )
-            resetLine(countdownLabel(first.resetAt, "--", nowMs))?.let {
-                Text(
-                    text = "${windowShortLabel(first.kind)} · $it",
-                    color = WearSecondaryText,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                )
-            }
-            windows.drop(1).forEach { window ->
-                Row(
-                    modifier = Modifier.padding(top = 5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(windowLabel(window.kind)),
-                        color = WearSecondaryText,
-                        fontSize = 12.sp,
-                        maxLines = 1,
+        ProviderRow(name = name, brandRes = brandRes, tintBrand = tintBrand, compact = compact)
+        Text(
+            text = percentText(selected.percent, if (compact) NumberUnitCompactSpan else NumberUnitSpan),
+            modifier = Modifier.testTag("percent"),
+            color = windowColor(selected.kind, selected.percent),
+            style = if (compact) WearType.NumberCompact else WearType.Number,
+            maxLines = 1,
+        )
+        Text(
+            text = context.windowCaption(selected, stale, nowMs),
+            modifier = Modifier.padding(top = if (compact) 0.dp else 4.dp).testTag("caption"),
+            color = Ink2,
+            style = WearType.Caption,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (windows.size > 1) {
+            Row(
+                modifier = Modifier.padding(top = if (small) 0.dp else 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                windows.forEach { window ->
+                    WindowChip(
+                        window = window,
+                        selected = window.kind == selected.kind,
+                        height = if (small) 25.dp else 34.dp,
+                        onClick = { onSelect(window.kind) },
                     )
-                    Text(
-                        text = "${window.percent}%",
-                        color = WearSurface,
-                        style = NumberStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-                        maxLines = 1,
-                    )
-                }
-                if (windows.size == 2) {
-                    resetLine(countdownLabel(window.resetAt, "--", nowMs))?.let {
-                        Text(
-                            text = it,
-                            color = WearSecondaryText,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                        )
-                    }
                 }
             }
         }
-        if (stale) {
-            Text(
-                text = stringResource(R.string.wear_stale),
-                modifier = Modifier.padding(top = 2.dp),
-                color = WearSurface,
-                fontSize = 9.sp,
-                maxLines = 1,
-            )
-        }
+    }
+}
+
+@Composable
+private fun WindowChip(window: WearWindow, selected: Boolean, height: Dp, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val high = window.percent >= HIGH_USAGE_PERCENT
+    val description = context.usageDescription(context.getString(windowLabel(window.kind)), window.percent)
+    Box(
+        modifier = Modifier
+            .testTag("chip-${window.kind}")
+            .height(height)
+            .widthIn(min = 32.dp)
+            .clip(CircleShape)
+            .background(if (!selected) SurfaceWarm else if (high) DangerInk else Ink)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .semantics { contentDescription = description }
+            .padding(horizontal = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = context.windowShortLabel(window.kind),
+            color = if (selected) WearBg else if (high) DangerInk else Ink,
+            style = WearType.Caption,
+            maxLines = 1,
+        )
     }
 }
 
 @Composable
 private fun UnconnectedContent(
     name: String,
-    brandRes: Int,
+    brandRes: Int?,
     tintBrand: Boolean,
     title: String,
     body: String?,
@@ -323,15 +401,16 @@ private fun UnconnectedContent(
         Text(
             text = title,
             modifier = Modifier.padding(top = 6.dp),
-            color = WearSurface,
-            fontSize = 14.sp,
+            color = Ink,
+            style = WearType.Body,
             textAlign = TextAlign.Center,
         )
         if (body != null) {
             Text(
                 text = body,
-                color = WearSecondaryText,
-                fontSize = 11.sp,
+                modifier = Modifier.padding(top = 4.dp),
+                color = Ink2,
+                style = WearType.Caption,
                 textAlign = TextAlign.Center,
             )
         }
@@ -339,65 +418,52 @@ private fun UnconnectedContent(
 }
 
 @Composable
-private fun ProviderRow(name: String, brandRes: Int, tintBrand: Boolean) {
+private fun ProviderRow(name: String, brandRes: Int?, tintBrand: Boolean, compact: Boolean = false) {
+    val ink = Ink
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Image(
-            painter = painterResource(brandRes),
-            contentDescription = null,
-            modifier = Modifier.size(20.dp),
-            colorFilter = if (tintBrand) ColorFilter.tint(WearSurface) else null,
-        )
-        Spacer(modifier = Modifier.width(6.dp))
+        if (brandRes != null) {
+            Image(
+                painter = painterResource(brandRes),
+                contentDescription = null,
+                modifier = Modifier.size(if (compact) 16.dp else 20.dp),
+                colorFilter = if (tintBrand) ColorFilter.tint(ink) else null,
+            )
+            Spacer(modifier = Modifier.width(if (compact) 4.dp else 6.dp))
+        }
         Text(
             text = name,
-            color = WearSurface,
-            fontFamily = FontFamily.Serif,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f, fill = false).testTag("name"),
+            color = ink,
+            style = if (compact) WearType.TitleCompact else WearType.Title,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-private fun percentText(percent: Int): AnnotatedString = buildAnnotatedString {
+private fun percentText(percent: Int, unit: SpanStyle): AnnotatedString = buildAnnotatedString {
     append(percent.toString())
-    withStyle(SpanStyle(fontSize = 20.sp, fontWeight = FontWeight.Normal)) { append("%") }
+    withStyle(unit) {
+        append("%")
+    }
 }
 
 @Composable
-private fun windowShortLabel(kind: String): String = when (kind) {
-    "month" -> stringResource(R.string.window_month)
-    "7d" -> "7d"
-    else -> "5h"
-}
-
-/** "Renova em 2h 18min"; null while the phone has not reported a reset time. */
-@Composable
-private fun resetLine(countdown: String): String? = when (countdown) {
-    "--" -> null
-    RESET_AWAITING -> stringResource(R.string.renewal_awaiting)
-    else -> stringResource(R.string.renewal_in, countdown)
-}
-
-// The big number must not jitter while the countdown ticks.
-private val NumberStyle = TextStyle(fontFeatureSettings = "tnum")
-
-@Composable
-private fun UsageRings(percentages: List<Int>) {
+private fun UsageRings(windows: List<WearWindow>, selected: WearWindow) {
+    val track = SurfaceWarm
+    val colors = windows.map { windowColor(it.kind, it.percent) }
     Canvas(modifier = Modifier.fillMaxSize()) {
-        val edge = 3.dp.toPx()
-        val outerStroke = 8.dp.toPx()
-        val innerStroke = 5.dp.toPx()
-        val outerInset = edge + outerStroke / 2
-        val innerInset = edge + outerStroke + 4.dp.toPx() + innerStroke / 2
-        percentages.getOrNull(0)?.let { percent ->
-            drawUsageArc(WearTrack, 1f, outerInset, outerStroke)
-            drawUsageArc(WearAccent, percent / 100f, outerInset, outerStroke)
-        }
-        percentages.getOrNull(1)?.let { percent ->
-            drawUsageArc(WearTrack, 1f, innerInset, innerStroke)
-            drawUsageArc(WearSurface, percent / 100f, innerInset, innerStroke)
+        var edge = 2.dp.toPx()
+        windows.forEachIndexed { index, window ->
+            val stroke = when {
+                windows.size == 1 -> 8.dp
+                window.kind == selected.kind -> 7.dp
+                else -> 4.dp
+            }.toPx()
+            val inset = edge + stroke / 2
+            drawUsageArc(track, 1f, inset, stroke)
+            drawUsageArc(colors[index], window.percent / 100f, inset, stroke)
+            edge += stroke + 2.dp.toPx()
         }
     }
 }
@@ -424,9 +490,10 @@ private const val ARC_START = 270f + (360f - ARC_SWEEP) / 2
 
 @Composable
 private fun SettingsButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val ink = Ink
     Box(
         modifier = modifier
-            .size(36.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .clickable(onClickLabel = stringResource(R.string.wear_settings_click_label), onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -439,13 +506,13 @@ private fun SettingsButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
             listOf(0.32f to 0.38f, 0.68f to 0.62f).forEach { (row, knobX) ->
                 val y = size.height * row
                 drawLine(
-                    color = WearSurface,
+                    color = ink,
                     start = Offset(edge, y),
                     end = Offset(size.width - edge, y),
                     strokeWidth = stroke,
                     cap = StrokeCap.Round,
                 )
-                drawCircle(color = WearSurface, radius = knob, center = Offset(size.width * knobX, y))
+                drawCircle(color = ink, radius = knob, center = Offset(size.width * knobX, y))
             }
         }
     }
@@ -454,7 +521,10 @@ private fun SettingsButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
 @Composable
 private fun PageDots(count: Int, current: Int) {
     if (count < 2) return
+    val ink = Ink
+    val border = ControlBorder
     Row(
+        modifier = Modifier.testTag("page-dots"),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -465,8 +535,8 @@ private fun PageDots(count: Int, current: Int) {
                     modifier = Modifier
                         .size(if (selected) 7.dp else 6.dp)
                         .clip(CircleShape)
-                        .background(if (selected) WearSurface else Color.Transparent)
-                        .border(1.dp, if (selected) WearSurface else WearMeta, CircleShape),
+                        .background(if (selected) ink else Color.Transparent)
+                        .border(1.dp, if (selected) ink else border, CircleShape),
                 )
             }
         }

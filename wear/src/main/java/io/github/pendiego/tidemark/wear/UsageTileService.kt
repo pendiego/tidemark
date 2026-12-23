@@ -17,22 +17,36 @@ import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders
 import androidx.wear.tiles.TileService
 import com.google.common.util.concurrent.ListenableFuture
+import io.github.pendiego.tidemark.brand.R as BrandR
 
-/** One reading of the Tile: a provider window and the ring it owns. */
 private data class TileReading(
     val name: String,
     val provider: String,
-    val percent: Int,
-    val window: String,
-    val reset: String,
-    val stale: Boolean,
-)
+    val window: WearWindow,
+    val caption: String,
+) {
+    val percent: Int get() = window.percent
+}
+
+internal fun tileReadings(slots: List<WearAccount>, showSecondWindow: Boolean): List<Pair<WearAccount, WearWindow>> {
+    if (slots.size == 1 && showSecondWindow && slots[0].windows.size > 1) {
+        val account = slots[0]
+        return listOf(account to account.windows.first(), account to account.windows.drop(1).maxBy { it.percent })
+    }
+    return slots.map { it to it.windows.headline() }
+}
 
 class UsageTileService : TileService() {
     override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
         return CallbackToFutureAdapter.getFuture { completer ->
             val store = WearSnapshotStore(this)
-            completer.set(buildTile(store.slots(), store.preferences()))
+            completer.set(
+                buildTile(
+                    store.readAccounts().slots(),
+                    store.preferences(),
+                    requestParams.deviceConfiguration.screenWidthDp,
+                ),
+            )
             "usage-tile"
         }
     }
@@ -42,10 +56,10 @@ class UsageTileService : TileService() {
             completer.set(
                 ResourceBuilders.Resources.Builder()
                     .setVersion(RESOURCES_VERSION)
-                    .addIdToImageMapping(ICON_CLAUDE, drawableImage(R.drawable.ic_brand_claude))
-                    .addIdToImageMapping(ICON_CODEX, drawableImage(R.drawable.ic_brand_codex))
-                    .addIdToImageMapping(ICON_OPENCODE, drawableImage(R.drawable.ic_brand_opencode))
-                    .addIdToImageMapping(ICON_COPILOT, drawableImage(R.drawable.ic_brand_copilot))
+                    .addIdToImageMapping(ICON_CLAUDE, drawableImage(BrandR.drawable.ic_brand_claude))
+                    .addIdToImageMapping(ICON_CODEX, drawableImage(BrandR.drawable.ic_brand_codex))
+                    .addIdToImageMapping(ICON_OPENCODE, drawableImage(BrandR.drawable.ic_brand_opencode))
+                    .addIdToImageMapping(ICON_COPILOT, drawableImage(BrandR.drawable.ic_brand_copilot))
                     .build(),
             )
             "usage-tile-resources"
@@ -59,26 +73,32 @@ class UsageTileService : TileService() {
             )
             .build()
 
-    private fun buildTile(accounts: List<WearAccount>, preferences: WearPreferences): TileBuilders.Tile =
+    private fun buildTile(
+        accounts: List<WearAccount>,
+        preferences: WearPreferences,
+        screenWidthDp: Int,
+    ): TileBuilders.Tile =
         TileBuilders.Tile.Builder()
             .setResourcesVersion(RESOURCES_VERSION)
-            .setTileTimeline(TimelineBuilders.Timeline.fromLayoutElement(tileContent(accounts, preferences)))
+            .setTileTimeline(TimelineBuilders.Timeline.fromLayoutElement(tileContent(accounts, preferences, screenWidthDp)))
             // Data pushes call requestUpdate; this only keeps the locally computed countdown current.
             .setFreshnessIntervalMillis(5 * 60_000L)
             .build()
 
-    private fun tileContent(accounts: List<WearAccount>, preferences: WearPreferences): LayoutElement {
+    private fun tileContent(
+        accounts: List<WearAccount>,
+        preferences: WearPreferences,
+        screenWidthDp: Int,
+    ): LayoutElement {
         val now = System.currentTimeMillis()
-        val slots = accounts.filter { it.hasUsage }.take(2)
-        val readings = mutableListOf<TileReading>()
-        slots.forEach { account ->
-            val first = account.windows.firstOrNull() ?: return@forEach
-            readings += tileReading(account, first, now)
+        val readings = tileReadings(accounts, preferences.tileShowsSevenDay).map { (account, window) ->
+            tileReading(account, window, now)
         }
-        if (readings.size == 1 && preferences.tileShowsSevenDay) {
-            val account = slots.first()
-            account.windows.getOrNull(1)?.let { readings += tileReading(account, it, now) }
-        }
+
+        val wide = screenWidthDp >= 225
+        val contentWidth = if (wide) 146f else 116f
+        val percentSize = if (wide) 26f else 22f
+        val dividerHeight = if (wide) 17f else 9f
 
         val root = LayoutElementBuilders.Box.Builder()
             .setWidth(expand())
@@ -86,26 +106,29 @@ class UsageTileService : TileService() {
             .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
             .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
             .setModifiers(tileModifiers())
-        readings.getOrNull(0)?.let {
-            root.addContent(ring(COLOR_TRACK, 100, OUTER_PADDING, OUTER_THICKNESS))
-            root.addContent(ring(COLOR_ACCENT, it.percent, OUTER_PADDING, OUTER_THICKNESS))
-        }
-        readings.getOrNull(1)?.let {
-            root.addContent(ring(COLOR_TRACK, 100, INNER_PADDING, INNER_THICKNESS))
-            root.addContent(ring(COLOR_SURFACE, it.percent, INNER_PADDING, INNER_THICKNESS))
+        if (readings.size <= 2) {
+            readings.getOrNull(0)?.let {
+                root.addContent(ring(getColor(BrandR.color.dark_surface_warm), 100, OUTER_PADDING, OUTER_THICKNESS))
+                root.addContent(ring(ringColor(it.percent, outer = true), it.percent, OUTER_PADDING, OUTER_THICKNESS))
+            }
+            readings.getOrNull(1)?.let {
+                root.addContent(ring(getColor(BrandR.color.dark_surface_warm), 100, INNER_PADDING, INNER_THICKNESS))
+                root.addContent(ring(ringColor(it.percent, outer = false), it.percent, INNER_PADDING, INNER_THICKNESS))
+            }
         }
         val content = when (readings.size) {
             0 -> column(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER) {
-                addContent(text(getString(R.string.tile_setup_phone), 15f, COLOR_SURFACE, LayoutElementBuilders.FONT_WEIGHT_MEDIUM))
-                addContent(text(getString(R.string.tile_open_phone), 12f, COLOR_SECONDARY_TEXT))
+                addContent(text(getString(R.string.tile_setup_phone), 15f, getColor(BrandR.color.dark_ink), LayoutElementBuilders.FONT_WEIGHT_MEDIUM))
+                addContent(text(getString(R.string.tile_open_phone), 12f, getColor(BrandR.color.dark_ink2)))
             }
             1 -> singleReading(readings[0])
-            else -> column(LayoutElementBuilders.HORIZONTAL_ALIGN_START, width = CONTENT_WIDTH) {
+            2 -> column(LayoutElementBuilders.HORIZONTAL_ALIGN_START, width = contentWidth) {
                 readings.forEachIndexed { index, reading ->
-                    if (index > 0) addContent(divider())
-                    addContent(readingRow(reading))
+                    if (index > 0) addContent(divider(dividerHeight))
+                    addContent(readingRow(reading, index, contentWidth, percentSize))
                 }
             }
+            else -> overviewGrid(readings, overviewSize(screenWidthDp))
         }
         return root.addContent(content).build()
     }
@@ -113,15 +136,93 @@ class UsageTileService : TileService() {
     private fun tileReading(account: WearAccount, window: WearWindow, now: Long): TileReading = TileReading(
         name = account.label,
         provider = account.provider,
-        percent = window.percent,
-        window = getString(windowLabel(window.kind)),
-        reset = countdownLabel(window.resetAt, "--", now),
-        stale = account.isStale(now),
+        window = window,
+        caption = windowCaption(window, account.isStale(now), now),
     )
 
-    /** Two readings: name left, percent right, window and countdown underneath. */
-    private fun readingRow(reading: TileReading): LayoutElement =
-        column(LayoutElementBuilders.HORIZONTAL_ALIGN_START, width = CONTENT_WIDTH) {
+    private fun overviewGrid(readings: List<TileReading>, size: OverviewSize): LayoutElement =
+        column(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER) {
+            readings.chunked(2).forEachIndexed { rowIndex, row ->
+                if (rowIndex > 0) {
+                    addContent(LayoutElementBuilders.Spacer.Builder().setHeight(dp(size.gap)).build())
+                }
+                addContent(
+                    LayoutElementBuilders.Row.Builder()
+                        .setWidth(wrap())
+                        .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
+                        .apply {
+                            row.forEachIndexed { index, reading ->
+                                if (index > 0) {
+                                    addContent(LayoutElementBuilders.Spacer.Builder().setWidth(dp(size.gap)).build())
+                                }
+                                addContent(overviewCell(reading, size))
+                            }
+                        }
+                        .build(),
+                )
+            }
+        }
+
+    private fun overviewCell(reading: TileReading, size: OverviewSize): LayoutElement {
+        val window = reading.window
+        val arcColor = getColor(windowColorRes(window.kind, reading.percent))
+        val track = getColor(BrandR.color.dark_surface_warm)
+        val percentColor = getColor(if (reading.percent >= HIGH_USAGE_PERCENT) BrandR.color.dark_danger_ink else BrandR.color.dark_ink)
+        val labelColor = getColor(BrandR.color.dark_ink2)
+        val ringBox = LayoutElementBuilders.Box.Builder()
+            .setWidth(dp(size.ring))
+            .setHeight(dp(size.ring))
+            .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+            .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
+            .addContent(ring(track, 100, 0f, 5f))
+            .addContent(ring(arcColor, reading.percent, 0f, 5f))
+            .addContent(providerIcon(reading.provider, size.icon))
+            .build()
+        return LayoutElementBuilders.Column.Builder()
+            .setWidth(dp(size.cell))
+            .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+            .setModifiers(
+                ModifiersBuilders.Modifiers.Builder()
+                    .setSemantics(
+                        ModifiersBuilders.Semantics.Builder()
+                            .setContentDescription(usageDescription(reading.name, listOf(window)))
+                            .build(),
+                    )
+                    .build(),
+            )
+            .addContent(ringBox)
+            .addContent(LayoutElementBuilders.Spacer.Builder().setHeight(dp(2f)).build())
+            .addContent(
+                LayoutElementBuilders.Row.Builder()
+                    .setWidth(wrap())
+                    .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
+                    .addContent(text(windowShortLabel(window.kind), 12f, labelColor))
+                    .addContent(LayoutElementBuilders.Spacer.Builder().setWidth(dp(3f)).build())
+                    .addContent(text("${reading.percent}%", 14f, percentColor, LayoutElementBuilders.FONT_WEIGHT_MEDIUM))
+                    .build(),
+            )
+            .build()
+    }
+
+    private fun ringColor(percent: Int, outer: Boolean): Int = when {
+        percent >= HIGH_USAGE_PERCENT -> getColor(BrandR.color.dark_danger_ink)
+        outer -> getColor(BrandR.color.dark_accent)
+        else -> getColor(BrandR.color.dark_ink2)
+    }
+
+    private fun percentColor(percent: Int, outer: Boolean): Int = when {
+        percent >= HIGH_USAGE_PERCENT -> getColor(BrandR.color.dark_danger_ink)
+        outer -> getColor(BrandR.color.dark_accent)
+        else -> getColor(BrandR.color.dark_ink)
+    }
+
+    private fun readingRow(
+        reading: TileReading,
+        index: Int,
+        contentWidth: Float,
+        percentSize: Float,
+    ): LayoutElement =
+        column(LayoutElementBuilders.HORIZONTAL_ALIGN_START, width = contentWidth) {
             addContent(
                 LayoutElementBuilders.Row.Builder()
                     .setWidth(expand())
@@ -133,67 +234,62 @@ class UsageTileService : TileService() {
                             .addContent(brand(reading, 14f))
                             .build(),
                     )
-                    .addContent(percent(reading.percent, 26f))
+                    .addContent(percent(reading.percent, percentSize, percentColor(reading.percent, outer = index == 0)))
                     .build(),
             )
-            addContent(text(caption(reading), 11f, COLOR_SECONDARY_TEXT, align = LayoutElementBuilders.TEXT_ALIGN_START))
-            if (reading.stale) addContent(text(getString(R.string.wear_stale), 10f, COLOR_META, align = LayoutElementBuilders.TEXT_ALIGN_START))
+            addContent(text(reading.caption, 12f, getColor(BrandR.color.dark_ink2), align = LayoutElementBuilders.TEXT_ALIGN_START))
         }
 
     /** One reading: everything centred with a large number. */
     private fun singleReading(reading: TileReading): LayoutElement =
         column(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER) {
             addContent(brand(reading, 15f))
-            addContent(percent(reading.percent, 40f))
-            addContent(text(caption(reading), 12f, COLOR_SECONDARY_TEXT))
-            if (reading.stale) addContent(text(getString(R.string.wear_stale), 10f, COLOR_META))
-        }
-
-    private fun caption(reading: TileReading): String =
-        if (reading.reset == "--") {
-            reading.window
-        } else {
-            val reset = if (reading.reset == RESET_AWAITING) getString(R.string.renewal_awaiting) else reading.reset
-            "${reading.window} · $reset"
+            addContent(percent(reading.percent, 40f, percentColor(reading.percent, outer = true)))
+            addContent(text(reading.caption, 12f, getColor(BrandR.color.dark_ink2)))
         }
 
     private fun brand(reading: TileReading, size: Float): LayoutElement {
-        val icon = LayoutElementBuilders.Image.Builder()
-            .setResourceId(reading.provider)
-            .setWidth(dp(size + 2f))
-            .setHeight(dp(size + 2f))
-            .apply {
-                if (reading.provider != ICON_CLAUDE) {
-                    setColorFilter(LayoutElementBuilders.ColorFilter.Builder().setTint(argb(COLOR_SURFACE)).build())
-                }
-            }
-            .build()
+        val ink = getColor(BrandR.color.dark_ink)
         return LayoutElementBuilders.Row.Builder()
             .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
-            .addContent(icon)
+            .addContent(providerIcon(reading.provider, size + 2f))
             .addContent(LayoutElementBuilders.Spacer.Builder().setWidth(dp(5f)).build())
-            .addContent(text(reading.name, size, COLOR_SURFACE, LayoutElementBuilders.FONT_WEIGHT_MEDIUM))
+            .addContent(text(reading.name, size, ink, LayoutElementBuilders.FONT_WEIGHT_MEDIUM))
+            .build()
+    }
+
+    private fun providerIcon(provider: String, size: Float): LayoutElementBuilders.Image {
+        val ink = getColor(BrandR.color.dark_ink)
+        return LayoutElementBuilders.Image.Builder()
+            .setResourceId(provider)
+            .setWidth(dp(size))
+            .setHeight(dp(size))
+            .apply {
+                if (provider != ICON_CLAUDE) {
+                    setColorFilter(LayoutElementBuilders.ColorFilter.Builder().setTint(argb(ink)).build())
+                }
+            }
             .build()
     }
 
     /** "36%" with a smaller percent sign, like the app. */
-    private fun percent(value: Int, size: Float): LayoutElement =
+    private fun percent(value: Int, size: Float, color: Int): LayoutElement =
         LayoutElementBuilders.Spannable.Builder()
-            .addSpan(span(value.toString(), size, LayoutElementBuilders.FONT_WEIGHT_BOLD))
-            .addSpan(span("%", size / 2, LayoutElementBuilders.FONT_WEIGHT_MEDIUM))
+            .addSpan(span(value.toString(), size, LayoutElementBuilders.FONT_WEIGHT_BOLD, color))
+            .addSpan(span("%", size / 2, LayoutElementBuilders.FONT_WEIGHT_MEDIUM, color))
             .setMaxLines(1)
             .build()
 
-    private fun span(value: String, size: Float, weight: Int): LayoutElementBuilders.SpanText =
+    private fun span(value: String, size: Float, weight: Int, color: Int): LayoutElementBuilders.SpanText =
         LayoutElementBuilders.SpanText.Builder()
             .setText(value)
-            .setFontStyle(fontStyle(size, COLOR_SURFACE, weight))
+            .setFontStyle(fontStyle(size, color, weight))
             .build()
 
-    private fun divider(): LayoutElement =
+    private fun divider(heightDp: Float): LayoutElement =
         LayoutElementBuilders.Box.Builder()
             .setWidth(expand())
-            .setHeight(dp(17f))
+            .setHeight(dp(heightDp))
             .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
             .addContent(
                 LayoutElementBuilders.Box.Builder()
@@ -201,7 +297,11 @@ class UsageTileService : TileService() {
                     .setHeight(dp(1f))
                     .setModifiers(
                         ModifiersBuilders.Modifiers.Builder()
-                            .setBackground(ModifiersBuilders.Background.Builder().setColor(argb(COLOR_DIVIDER)).build())
+                            .setBackground(
+                                ModifiersBuilders.Background.Builder()
+                                    .setColor(argb(getColor(BrandR.color.dark_paper_line)))
+                                    .build(),
+                            )
                             .build(),
                     )
                     .build(),
@@ -240,8 +340,11 @@ class UsageTileService : TileService() {
 
     private fun tileModifiers(): ModifiersBuilders.Modifiers =
         ModifiersBuilders.Modifiers.Builder()
-            .setBackground(ModifiersBuilders.Background.Builder().setColor(argb(COLOR_BACKGROUND)).build())
-            // Tapping the Tile opens the full app (swipe there for Codex details).
+            .setBackground(
+                ModifiersBuilders.Background.Builder()
+                    .setColor(argb(getColor(R.color.wear_bg)))
+                    .build(),
+            )
             .setClickable(
                 ModifiersBuilders.Clickable.Builder()
                     .setId("open_app")
@@ -293,23 +396,15 @@ class UsageTileService : TileService() {
             .build()
 
     companion object {
-        private const val RESOURCES_VERSION = "9"
+        private const val RESOURCES_VERSION = "10"
         private const val ICON_CLAUDE = "claude"
         private const val ICON_CODEX = "codex"
         private const val ICON_OPENCODE = "opencode"
         private const val ICON_COPILOT = "copilot"
-        private const val COLOR_BACKGROUND = 0xFF141413.toInt()
-        private const val COLOR_ACCENT = 0xFFC96442.toInt()
-        private const val COLOR_SURFACE = 0xFFFAF9F5.toInt()
-        private const val COLOR_TRACK = 0xFF3D3D3A.toInt()
-        private const val COLOR_SECONDARY_TEXT = 0xFFE8E6DC.toInt()
-        private const val COLOR_META = 0xFF87867F.toInt()
-        private const val COLOR_DIVIDER = 0xFF5E5D59.toInt()
         // Full rings from 12 o'clock, outer = first reading, inner = second (prototype .wear-tile).
         private const val OUTER_PADDING = 6f
         private const val OUTER_THICKNESS = 7f
         private const val INNER_PADDING = 18f
         private const val INNER_THICKNESS = 4f
-        private const val CONTENT_WIDTH = 146f
     }
 }

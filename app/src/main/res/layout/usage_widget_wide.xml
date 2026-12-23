@@ -33,18 +33,16 @@
                 android:src="@drawable/ic_brand_claude" />
 
             <TextView
+                style="@style/Widget.Tidemark.Title"
                 android:id="@+id/widget_first_title"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
-                android:fontFamily="serif"
                 android:singleLine="true"
                 android:text="Claude"
-                android:textColor="@color/ink"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textSize="13sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -66,25 +64,24 @@
                     android:orientation="horizontal">
 
                     <TextView
+                        style="@style/Widget.Tidemark.Label"
+                        android:textSize="11sp"
                         android:id="@+id/widget_first_main_reset"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:ellipsize="end"
                         android:singleLine="true"
-                        android:text="--"
-                        android:textColor="@color/muted_ink"
-                        android:textSize="11sp" />
+                        android:text="--" />
 
                     <TextView
+                        style="@style/Widget.Tidemark.Percent"
                         android:id="@+id/widget_first_main_percent"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
-                        android:fontFamily="sans-serif-medium"
                         android:singleLine="true"
                         android:text="--"
-                        android:textColor="@color/ink"
                         android:textSize="14sp" />
                 </LinearLayout>
 
@@ -113,25 +110,24 @@
                     android:orientation="horizontal">
 
                     <TextView
+                        style="@style/Widget.Tidemark.Label"
+                        android:textSize="11sp"
                         android:id="@+id/widget_first_other_reset"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:ellipsize="end"
                         android:singleLine="true"
-                        android:text="--"
-                        android:textColor="@color/muted_ink"
-                        android:textSize="11sp" />
+                        android:text="--" />
 
                     <TextView
+                        style="@style/Widget.Tidemark.Percent"
                         android:id="@+id/widget_first_other_percent"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
-                        android:fontFamily="sans-serif-medium"
                         android:singleLine="true"
                         android:text="--"
-                        android:textColor="@color/ink"
                         android:textSize="14sp" />
                 </LinearLayout>
 
@@ -148,13 +144,13 @@
         </LinearLayout>
 
         <TextView
+            style="@style/Widget.Tidemark.Label"
+            android:textSize="11sp"
             android:id="@+id/widget_first_note"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/widget_set_up"
-            android:textColor="@color/muted_ink"
-            android:textSize="11sp"
             android:visibility="gone" />
     </LinearLayout>
 
@@ -188,18 +184,16 @@
                 android:src="@drawable/ic_brand_codex" />
 
             <TextView
+                style="@style/Widget.Tidemark.Title"
                 android:id="@+id/widget_second_title"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
-                android:fontFamily="serif"
                 android:singleLine="true"
                 android:text="Codex"
-                android:textColor="@color/ink"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textSize="13sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -221,25 +215,24 @@
                     android:orientation="horizontal">
 
                     <TextView
+                        style="@style/Widget.Tidemark.Label"
+                        android:textSize="11sp"
                         android:id="@+id/widget_second_main_reset"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:ellipsize="end"
                         android:singleLine="true"
-                        android:text="--"
-                        android:textColor="@color/muted_ink"
-                        android:textSize="11sp" />
+                        android:text="--" />
 
                     <TextView
+                        style="@style/Widget.Tidemark.Percent"
                         android:id="@+id/widget_second_main_percent"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
-                        android:fontFamily="sans-serif-medium"
                         android:singleLine="true"
                         android:text="--"
-                        android:textColor="@color/ink"
                         android:textSize="14sp" />
                 </LinearLayout>
 
@@ -268,25 +261,24 @@
                     android:orientation="horizontal">
 
                     <TextView
+                        style="@style/Widget.Tidemark.Label"
+                        android:textSize="11sp"
                         android:id="@+id/widget_second_other_reset"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:ellipsize="end"
                         android:singleLine="true"
-                        android:text="--"
-                        android:textColor="@color/muted_ink"
-                        android:textSize="11sp" />
+                        android:text="--" />
 
                     <TextView
+                        style="@style/Widget.Tidemark.Percent"
                         android:id="@+id/widget_second_other_percent"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
-                        android:fontFamily="sans-serif-medium"
                         android:singleLine="true"
                         android:text="--"
-                        android:textColor="@color/ink"
                         android:textSize="14sp" />
                 </LinearLayout>
 
@@ -303,13 +295,13 @@
         </LinearLayout>
 
         <TextView
+            style="@style/Widget.Tidemark.Label"
+            android:textSize="11sp"
             android:id="@+id/widget_second_note"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/widget_waiting_data"
-            android:textColor="@color/muted_ink"
-            android:textSize="11sp"
             android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

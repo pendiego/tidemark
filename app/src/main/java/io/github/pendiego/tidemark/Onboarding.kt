@@ -30,12 +30,15 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -59,7 +62,6 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -85,14 +87,29 @@ import androidx.compose.ui.unit.sp
 import io.github.pendiego.tidemark.data.AccountUsage
 import io.github.pendiego.tidemark.data.HIGH_USAGE_PERCENT
 import io.github.pendiego.tidemark.data.Provider
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import io.github.pendiego.tidemark.design.Accent
+import io.github.pendiego.tidemark.design.Bg
+import io.github.pendiego.tidemark.design.DangerInk
+import io.github.pendiego.tidemark.design.Ink
+import io.github.pendiego.tidemark.design.Ink2
+import io.github.pendiego.tidemark.design.Motion
+import io.github.pendiego.tidemark.design.MutedInk
+import io.github.pendiego.tidemark.design.PaperLine
+import io.github.pendiego.tidemark.design.PrimaryButton
+import io.github.pendiego.tidemark.design.SecondaryButton
+import io.github.pendiego.tidemark.design.SurfaceCream
+import io.github.pendiego.tidemark.design.TideEasing
+import io.github.pendiego.tidemark.design.TideMotion
+import io.github.pendiego.tidemark.design.Wordmark
+import io.github.pendiego.tidemark.design.waterPath
 import kotlin.math.PI
 import kotlin.math.atan
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private enum class Step { Welcome, Connect, Ready }
 
@@ -426,8 +443,8 @@ internal fun Onboarding(
                         targetState = text,
                         transitionSpec = {
                             val up = targetState.rank >= initialState.rank
-                            (fadeIn(tween(220)) + slideInVertically(tween(220, easing = TideEasing)) { if (up) shift else -shift }) togetherWith
-                                fadeOut(tween(90))
+                            (fadeIn(tween(Motion.Base)) + slideInVertically(tween(Motion.Base, easing = TideEasing)) { if (up) shift else -shift }) togetherWith
+                                fadeOut(tween(Motion.Exit))
                         },
                         label = "onboardingTitle",
                     ) { shown ->
@@ -444,8 +461,8 @@ internal fun Onboarding(
                         targetState = text,
                         transitionSpec = {
                             val up = targetState.rank >= initialState.rank
-                            (fadeIn(tween(220)) + slideInVertically(tween(220, easing = TideEasing)) { if (up) shift else -shift }) togetherWith
-                                fadeOut(tween(90))
+                            (fadeIn(tween(Motion.Base)) + slideInVertically(tween(Motion.Base, easing = TideEasing)) { if (up) shift else -shift }) togetherWith
+                                fadeOut(tween(Motion.Exit))
                         },
                         label = "onboardingBody",
                     ) { shown ->
@@ -501,7 +518,7 @@ internal fun Onboarding(
             ) {
                 AnimatedContent(
                     targetState = step,
-                    transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(90)) },
+                    transitionSpec = { fadeIn(tween(Motion.Fast)) togetherWith fadeOut(tween(Motion.Exit)) },
                     contentAlignment = Alignment.BottomCenter,
                     label = "onboardingFooter",
                 ) { shownStep ->

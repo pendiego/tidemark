@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,15 +22,27 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import io.github.pendiego.tidemark.data.Provider
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import io.github.pendiego.tidemark.data.Provider
+import io.github.pendiego.tidemark.design.AppSheet
+import io.github.pendiego.tidemark.design.AppTextField
+import io.github.pendiego.tidemark.design.CenteredNote
+import io.github.pendiego.tidemark.design.ErrorText
+import io.github.pendiego.tidemark.design.Ink
+import io.github.pendiego.tidemark.design.MutedInk
+import io.github.pendiego.tidemark.design.PrimaryButton
+import io.github.pendiego.tidemark.design.SecondaryButton
+import io.github.pendiego.tidemark.design.SheetTitle
+import io.github.pendiego.tidemark.design.Space
+import io.github.pendiego.tidemark.design.SurfaceWarm
+import io.github.pendiego.tidemark.design.TextAction
+import io.github.pendiego.tidemark.design.code
 
 @Composable
 private fun GuideStep(number: Int, text: String, content: @Composable ColumnScope.() -> Unit = {}) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
         Box(
             modifier = Modifier.size(28.dp).background(SurfaceWarm, CircleShape),
             contentAlignment = Alignment.Center,
@@ -41,7 +51,7 @@ private fun GuideStep(number: Int, text: String, content: @Composable ColumnScop
         }
         Column(
             modifier = Modifier.weight(1f).padding(top = 2.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(Space.s),
         ) {
             Text(text = text, style = MaterialTheme.typography.bodyLarge, color = Ink)
             content()
@@ -55,11 +65,11 @@ private fun CodeBox(text: String, style: TextStyle) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(MaterialTheme.shapes.medium)
                 .background(SurfaceWarm)
-                .padding(16.dp),
+                .padding(Space.l),
         ) {
-            Text(text = text, style = style.copy(fontFamily = FontFamily.Monospace), color = Ink)
+            Text(text = text, style = style.code(), color = Ink)
         }
     }
 }
@@ -71,15 +81,11 @@ private fun TokenField(
     onTokenChange: (String) -> Unit,
 ) {
     val clipboard = LocalClipboardManager.current
-    OutlinedTextField(
+    AppTextField(
         value = token,
         onValueChange = onTokenChange,
-        modifier = Modifier.fillMaxWidth(),
-        singleLine = true,
-        label = { Text(label) },
+        label = label,
         visualTransformation = PasswordVisualTransformation(),
-        shape = RoundedCornerShape(12.dp),
-        colors = appFieldColors(),
         trailingIcon = {
             TextAction(
                 text = stringResource(R.string.login_paste),
@@ -108,6 +114,7 @@ internal fun TokenSheet(
             GuideStep(1, stringResource(R.string.opencode_step_1)) {
                 TextAction(
                     text = stringResource(R.string.opencode_open_console),
+                    alignStart = true,
                     onClick = {
                         runCatching {
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(OPENCODE_CONSOLE_URL)))

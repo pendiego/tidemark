@@ -340,7 +340,7 @@ class CodexRefresher(
                 UsageHistory(appContext, account.id).record(usageSample(now / 1000, next.windows))
             }
             repository.save(next)
-            if (!isHighUsage(current.windows) && next.hasUsage && isHighUsage(next.windows)) {
+            if (next.hasUsage && crossedHighUsage(current.windows, next.windows)) {
                 UsageAlertNotifier(appContext).notifyHighUsage(account, next.windows)
             }
             next

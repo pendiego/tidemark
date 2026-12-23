@@ -119,7 +119,7 @@ internal class ProviderRefresher(
             }
             repository.save(fetched)
             repository.markRefreshedAt(now)
-            if (!isHighUsage(current.windows) && fetched.windows.isNotEmpty() && isHighUsage(fetched.windows)) {
+            if (crossedHighUsage(current.windows, fetched.windows)) {
                 UsageAlertNotifier(appContext).notifyHighUsage(account, fetched.windows)
             }
             fetched

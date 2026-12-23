@@ -2,10 +2,12 @@ package io.github.pendiego.tidemark.wear
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.annotation.ColorRes
 import androidx.annotation.StringRes
 import com.google.android.gms.wearable.DataMap
 import org.json.JSONArray
 import org.json.JSONObject
+import io.github.pendiego.tidemark.brand.R as BrandR
 
 data class WearWindow(val kind: String, val percent: Int, val resetAt: Long)
 
@@ -28,6 +30,10 @@ data class WearPreferences(val tileShowsSevenDay: Boolean, val highUsageAlertsEn
 
 const val STALE_AFTER_MS = 45 * 60_000L
 
+const val HIGH_USAGE_PERCENT = 90
+
+const val MAX_SLOTS = 4
+
 /** Sentinel for a countdown whose window is due to reset; mapped to a string resource where shown. */
 const val RESET_AWAITING = "awaiting"
 
@@ -46,11 +52,43 @@ fun countdownLabel(resetAtSeconds: Long, fallback: String, nowMs: Long): String 
     }
 }
 
+internal fun Context.windowCaption(window: WearWindow, stale: Boolean, nowMs: Long): String {
+    if (stale) return getString(R.string.wear_stale)
+    val label = getString(windowLabel(window.kind))
+    if (window.resetAt <= 0L) return label
+    val countdown = countdownLabel(window.resetAt, "--", nowMs)
+    return if (countdown == RESET_AWAITING) getString(R.string.renewal_awaiting) else "$label · $countdown"
+}
+
+internal fun List<WearAccount>.slots(): List<WearAccount> = filter { it.slotted && it.hasUsage }.take(MAX_SLOTS)
+
+internal fun List<WearWindow>.headline(): WearWindow =
+    filter { it.percent >= HIGH_USAGE_PERCENT }.maxByOrNull { it.percent } ?: first()
+
+@ColorRes
+internal fun windowColorRes(kind: String, percent: Int): Int = when {
+    percent >= HIGH_USAGE_PERCENT -> BrandR.color.dark_danger_ink
+    kind == "5h" -> BrandR.color.dark_accent
+    else -> BrandR.color.dark_ink2
+}
+
+internal fun Context.windowShortLabel(kind: String): String = when (kind) {
+    "5h" -> "5h"
+    "7d" -> "7d"
+    else -> getString(R.string.window_month)
+}
+
+internal fun Context.usageDescription(name: String, windows: List<WearWindow>): String =
+    "$name: " + windows.joinToString(", ") { usageDescription(windowShortLabel(it.kind), it.percent) }
+
+internal fun Context.usageDescription(window: String, percent: Int): String =
+    getString(R.string.window_percent, window, percent)
+
 internal fun brandRes(provider: String): Int = when (provider) {
-    "codex" -> R.drawable.ic_brand_codex
-    "opencode" -> R.drawable.ic_brand_opencode
-    "copilot" -> R.drawable.ic_brand_copilot
-    else -> R.drawable.ic_brand_claude
+    "codex" -> BrandR.drawable.ic_brand_codex
+    "opencode" -> BrandR.drawable.ic_brand_opencode
+    "copilot" -> BrandR.drawable.ic_brand_copilot
+    else -> BrandR.drawable.ic_brand_claude
 }
 
 @StringRes
@@ -68,7 +106,13 @@ class WearSnapshotStore(context: Context) {
         highUsageAlertsEnabled = prefs.getBoolean(KEY_HIGH_USAGE_ALERTS, false),
     )
 
-    fun slots(): List<WearAccount> = readAccounts().filter { it.slotted }.take(2)
+    fun highlights(): Map<String, String> = prefs.all.entries
+        .filter { it.key.startsWith(KEY_HIGHLIGHT) }
+        .associate { it.key.removePrefix(KEY_HIGHLIGHT) to it.value.toString() }
+
+    fun saveHighlight(accountId: String, kind: String) {
+        prefs.edit().putString(KEY_HIGHLIGHT + accountId, kind).apply()
+    }
 
     fun active(provider: String): WearAccount? =
         readAccounts().firstOrNull { it.active && it.provider == provider }
@@ -136,6 +180,7 @@ class WearSnapshotStore(context: Context) {
         const val KEY_ACCOUNTS = "accounts"
         const val KEY_TILE_SHOWS_SEVEN_DAY = "tile_shows_seven_day"
         const val KEY_HIGH_USAGE_ALERTS = "high_usage_alerts"
+        private const val KEY_HIGHLIGHT = "highlight_"
         /** Still written by WearPreferenceSync for the phone's preferences path. */
         const val KEY_UPDATED_AT = "updated_at"
     }

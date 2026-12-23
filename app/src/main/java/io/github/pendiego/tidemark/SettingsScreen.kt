@@ -2,19 +2,29 @@ package io.github.pendiego.tidemark
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import io.github.pendiego.tidemark.data.AppLanguage
+import io.github.pendiego.tidemark.design.AppIcons
+import io.github.pendiego.tidemark.design.CenteredNote
+import io.github.pendiego.tidemark.design.HorizontalRule
+import io.github.pendiego.tidemark.design.Ink
+import io.github.pendiego.tidemark.design.MutedInk
+import io.github.pendiego.tidemark.design.PaperCard
+import io.github.pendiego.tidemark.design.PrimaryButton
+import io.github.pendiego.tidemark.design.ScreenColumn
+import io.github.pendiego.tidemark.design.SectionTitle
+import io.github.pendiego.tidemark.design.SegmentedSwitch
+import io.github.pendiego.tidemark.design.SettingRow
+import io.github.pendiego.tidemark.design.Space
+import io.github.pendiego.tidemark.design.TextAction
 
 @Composable
 internal fun SettingsScreen(
@@ -38,14 +48,7 @@ internal fun SettingsScreen(
     renewalOnTime: Boolean,
     onAllowExactAlarms: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp)
-            .padding(top = 8.dp, bottom = bottomBarSpace()),
-        verticalArrangement = Arrangement.spacedBy(32.dp),
-    ) {
+    ScreenColumn(rememberScrollState(), gap = Space.xxl) {
         Text(
             text = stringResource(R.string.settings_title),
             style = MaterialTheme.typography.headlineMedium,
@@ -54,8 +57,8 @@ internal fun SettingsScreen(
         if (updateVersion != null) {
             PaperCard {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(Space.l),
+                    verticalArrangement = Arrangement.spacedBy(Space.m),
                 ) {
                     Text(
                         text = stringResource(R.string.update_available, updateVersion),
@@ -82,10 +85,10 @@ internal fun SettingsScreen(
                 }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.l)) {
             SectionTitle(stringResource(R.string.settings_alerts_section))
             PaperCard {
-                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                Column(modifier = Modifier.padding(horizontal = Space.l)) {
                     SettingRow(
                         title = stringResource(R.string.settings_high_alerts_title),
                         helper = stringResource(R.string.settings_high_alerts_helper),
@@ -109,7 +112,7 @@ internal fun SettingsScreen(
                 }
             }
             if (renewalAlertsEnabled && !renewalOnTime) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                     Text(
                         text = stringResource(R.string.settings_exact_alarm_note),
                         style = MaterialTheme.typography.bodyMedium,
@@ -118,15 +121,16 @@ internal fun SettingsScreen(
                     TextAction(
                         text = stringResource(R.string.settings_allow_exact_alarms),
                         onClick = onAllowExactAlarms,
+                        alignStart = true,
                         trailingIcon = AppIcons.Arrow,
                     )
                 }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.l)) {
             SectionTitle(stringResource(R.string.settings_watch_section))
             PaperCard {
-                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                Column(modifier = Modifier.padding(horizontal = Space.l)) {
                     SettingRow(
                         title = stringResource(R.string.settings_tile_title),
                         helper = stringResource(
@@ -139,7 +143,7 @@ internal fun SettingsScreen(
             }
         }
         if (AppLanguage.isSelectable()) {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.l)) {
                 SectionTitle(stringResource(R.string.settings_language_section))
                 SegmentedSwitch(
                     options = listOf(
@@ -160,7 +164,7 @@ internal fun SettingsScreen(
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(Space.xs),
         ) {
             Text(
                 text = stringResource(R.string.update_version, currentVersion),

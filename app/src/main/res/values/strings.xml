@@ -48,9 +48,9 @@
     <string name="settings_language_section">Idioma</string>
     <string name="settings_language_helper">Vale para o celular e o relógio.</string>
     <string name="settings_watch_section">No relógio</string>
-    <string name="settings_tile_title">Janela de 7 dias no Tile</string>
-    <string name="settings_tile_helper_two">Com duas contas, o anel interno mostra a segunda.</string>
-    <string name="settings_tile_helper_one">Inclua os 7 dias quando houver uma só conta conectada.</string>
+    <string name="settings_tile_title">Segunda janela no Tile</string>
+    <string name="settings_tile_helper_two">Com mais de uma conta, cada uma tem o seu anel.</string>
+    <string name="settings_tile_helper_one">Com uma só conta, o anel interno mostra a outra janela mais cheia.</string>
     <string name="settings_alerts_section">Alertas</string>
     <string name="settings_high_alerts_title">Alertas de uso elevado</string>
     <string name="settings_high_alerts_helper">Avise quando uma janela atingir 90% de uso.</string>
@@ -150,6 +150,7 @@
     <string name="chart_legend">Água acima da linha: gasto mais rápido que o tempo.</string>
     <string name="chart_now">agora</string>
     <string name="history_today">hoje</string>
+    <string name="history_legend">Linha: gasto diário que dura até renovar.</string>
     <string name="detail_resets">Renova</string>
     <string name="history_title">Por dia</string>
     <string name="history_helper">Quanto do limite de 7 dias você gastou em cada dia.</string>
@@ -162,6 +163,9 @@
     <string name="accounts_options">Opções de %1$s</string>
     <string name="accounts_feature">Mostrar no widget e no relógio</string>
     <string name="accounts_featured">No widget e no relógio</string>
+    <string name="accounts_set_active">Usar no mostrador do relógio</string>
+    <string name="accounts_hide">Tirar do widget e do relógio</string>
+    <string name="accounts_active">No mostrador do relógio</string>
     <string name="settings_pace_title">Avisar se acabar antes de renovar</string>
     <string name="settings_pace_helper">Um aviso por janela, quando o ritmo atual não dura até a renovação.</string>
     <string name="notification_pace_channel">Ritmo de uso</string>
