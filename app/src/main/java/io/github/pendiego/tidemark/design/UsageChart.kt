@@ -30,7 +30,6 @@ import io.github.pendiego.tidemark.R
 import io.github.pendiego.tidemark.WindowKind
 import io.github.pendiego.tidemark.WindowUsage
 import io.github.pendiego.tidemark.clockLabel
-import io.github.pendiego.tidemark.elapsed
 import kotlin.math.roundToInt
 
 @Composable

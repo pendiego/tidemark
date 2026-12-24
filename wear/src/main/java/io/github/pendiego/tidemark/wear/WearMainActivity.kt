@@ -51,7 +51,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -232,7 +231,7 @@ internal fun WearMainScreen(
                 } else {
                     val windows = account?.takeIf { it.hasUsage }?.windows.orEmpty()
                     val selected = windows.firstOrNull { it.kind == picks[account?.id] }
-                        ?: windows.takeIf { it.isNotEmpty() }?.headline()
+                        ?: windows.headlineOrNull()
                     val compact = small && windows.size > 1
                     if (selected != null) {
                         UsageRings(windows = windows, selected = selected)
@@ -243,7 +242,6 @@ internal fun WearMainScreen(
                             .padding(start = side, top = if (compact) 51.dp else if (small) 56.dp else 60.dp, end = side),
                         contentAlignment = Alignment.TopCenter,
                     ) {
-                        val brandDrawable = account?.let { brandRes(it.provider) }
                         val tintBrand = account != null && account.provider != "claude"
                         when {
                             account == null -> UnconnectedContent(
@@ -255,7 +253,7 @@ internal fun WearMainScreen(
                             )
                             selected != null -> UsageContent(
                                 name = account.label,
-                                brandRes = brandDrawable!!,
+                                brandRes = brandRes(account.provider),
                                 tintBrand = tintBrand,
                                 windows = windows,
                                 selected = selected,
@@ -270,21 +268,20 @@ internal fun WearMainScreen(
                             )
                             account.signedIn -> UnconnectedContent(
                                 name = account.label,
-                                brandRes = brandDrawable,
+                                brandRes = brandRes(account.provider),
                                 tintBrand = tintBrand,
                                 title = stringResource(R.string.wear_waiting_data),
                                 body = null,
                             )
                             else -> UnconnectedContent(
                                 name = account.label,
-                                brandRes = brandDrawable,
+                                brandRes = brandRes(account.provider),
                                 tintBrand = tintBrand,
                                 title = stringResource(R.string.wear_connect_phone),
                                 body = stringResource(R.string.wear_configure_account),
                             )
                         }
                     }
-                    // Clears TimeText.
                     SettingsButton(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
@@ -520,7 +517,6 @@ private fun SettingsButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
 
 @Composable
 private fun PageDots(count: Int, current: Int) {
-    if (count < 2) return
     val ink = Ink
     val border = ControlBorder
     Row(

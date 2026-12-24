@@ -1,7 +1,6 @@
 package io.github.pendiego.tidemark.design
 
 import androidx.annotation.ColorRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme

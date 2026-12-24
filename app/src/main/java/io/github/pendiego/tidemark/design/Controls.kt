@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -122,7 +121,6 @@ internal fun <T> SegmentedSwitch(options: List<Pair<T, String>>, selected: T, on
     }
 }
 
-/** Draws one highlight behind a row of [count] equal slots and slides it to the [selected] one. */
 @Composable
 internal fun Modifier.slidingPill(selected: Int, count: Int, gap: Dp, corner: Dp): Modifier {
     val position by animateFloatAsState(selected.toFloat(), tideSpring(), label = "pill")

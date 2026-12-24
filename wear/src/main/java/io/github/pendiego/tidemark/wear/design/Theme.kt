@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -19,7 +18,6 @@ import io.github.pendiego.tidemark.wear.R
 
 internal val Ink: Color @Composable @ReadOnlyComposable get() = colorResource(BrandR.color.dark_ink)
 internal val Ink2: Color @Composable @ReadOnlyComposable get() = colorResource(BrandR.color.dark_ink2)
-internal val MutedInk: Color @Composable @ReadOnlyComposable get() = colorResource(BrandR.color.dark_muted_ink)
 internal val SurfaceWarm: Color @Composable @ReadOnlyComposable get() = colorResource(BrandR.color.dark_surface_warm)
 internal val PaperLine: Color @Composable @ReadOnlyComposable get() = colorResource(BrandR.color.dark_paper_line)
 internal val ControlBorder: Color @Composable @ReadOnlyComposable get() = colorResource(BrandR.color.dark_control_border)

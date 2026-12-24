@@ -47,12 +47,8 @@ internal fun closestComplicationUsage(accounts: List<WearAccount>): Complication
     return ComplicationUsage(account.id, account.label, brandRes(account.provider), main, other)
 }
 
-private fun List<WearWindow>.headlineOrNull(): WearWindow? = takeIf { it.isNotEmpty() }?.headline()
-
-/** Claude usage on the watch face (like the built-in stress/sleep slots). */
 class ClaudeComplicationService : UsageComplicationService()
 
-/** Codex usage on the watch face. */
 class CodexComplicationService : UsageComplicationService()
 
 class OpenCodeComplicationService : UsageComplicationService()
@@ -82,57 +78,37 @@ abstract class UsageComplicationService : SuspendingComplicationDataSourceServic
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
         val u = usage()
-        return build(request.complicationType, u, tapAction(u.accountId))
+        return build(request.complicationType, u, WearMainActivity.openIntent(this, u.accountId))
     }
 
     override fun getPreviewData(type: ComplicationType): ComplicationData? {
         val reset = System.currentTimeMillis() / 1000
         val twoHours = reset + 2 * 3600 + 18 * 60
         val elevenDays = reset + 11 * 86_400L
-        val preview = when (this) {
-            is OpenCodeComplicationService -> usage().copy(
-                accountId = null,
-                main = WearWindow("5h", 36, twoHours),
-                other = WearWindow("month", 68, elevenDays),
-            )
-            is CopilotComplicationService -> usage().copy(
-                accountId = null,
-                main = WearWindow("month", 36, elevenDays),
-                other = null,
-            )
-            is ClosestComplicationService -> usage().copy(
-                accountId = null,
-                name = "Claude",
-                icon = BrandR.drawable.ic_brand_claude,
-                main = WearWindow("5h", 36, twoHours),
-                other = WearWindow("7d", 68, reset + 3 * 86_400L),
-            )
-            else -> usage().copy(
-                accountId = null,
-                main = WearWindow("5h", 36, twoHours),
-                other = WearWindow("7d", 68, reset + 3 * 86_400L),
-            )
+        val five = WearWindow("5h", 36, twoHours)
+        val (main, other) = when (this) {
+            is OpenCodeComplicationService -> five to WearWindow("month", 68, elevenDays)
+            is CopilotComplicationService -> WearWindow("month", 36, elevenDays) to null
+            else -> five to WearWindow("7d", 68, reset + 3 * 86_400L)
         }
+        var preview = usage().copy(accountId = null, main = main, other = other)
+        if (this is ClosestComplicationService) preview = preview.copy(name = "Claude", icon = BrandR.drawable.ic_brand_claude)
         return build(type, preview, tap = null)
     }
 
-    private fun tapAction(accountId: String?): PendingIntent =
-        WearMainActivity.openIntent(this, accountId)
-
     internal fun build(type: ComplicationType, u: ComplicationUsage, tap: PendingIntent?): ComplicationData? {
         val main = u.main
-        val percent = main?.percent
         val surface = getColor(BrandR.color.dark_ink)
         // The brand mark names the provider, so the short slots spend their few characters on numbers.
         val mark = Icon.createWithResource(this, u.icon).apply { if (u.icon != BrandR.drawable.ic_brand_claude) setTint(surface) }
         val icon = MonochromaticImage.Builder(mark).build()
-        val percentText = text(percent?.let { "$it%" } ?: "--")
+        val percentText = text(main?.let { "${it.percent}%" } ?: "--")
         val setUp = getString(R.string.complication_set_up, u.name)
         val description = text(
             if (main == null) setUp else usageDescription(u.name, listOfNotNull(main, u.other)),
         )
         // Live countdown rendered by the watch face itself: no wake-ups or resyncs to keep it current.
-        fun countdown(template: String): ComplicationText? = main?.resetAt?.takeIf { it > 0L && percent != null }?.let {
+        fun countdown(template: String): ComplicationText? = main?.resetAt?.takeIf { it > 0L }?.let {
             TimeDifferenceComplicationText.Builder(
                 TimeDifferenceStyle.SHORT_DUAL_UNIT,
                 CountDownTimeReference(Instant.ofEpochSecond(it)),
@@ -142,7 +118,7 @@ abstract class UsageComplicationService : SuspendingComplicationDataSourceServic
         val ramp = getColor(if (main == null) BrandR.color.dark_accent else windowColorRes(main.kind, main.percent))
         return when (type) {
             ComplicationType.RANGED_VALUE -> RangedValueComplicationData.Builder(
-                value = (percent ?: 0).coerceIn(0, 100).toFloat(),
+                value = (main?.percent ?: 0).coerceIn(0, 100).toFloat(),
                 min = 0f,
                 max = 100f,
                 contentDescription = description,

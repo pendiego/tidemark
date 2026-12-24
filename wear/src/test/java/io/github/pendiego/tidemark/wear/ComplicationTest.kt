@@ -23,6 +23,14 @@ import java.time.Instant
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "pt-rBR")
 class ComplicationTest {
+    private val services = listOf(
+        ClaudeComplicationService::class.java,
+        CodexComplicationService::class.java,
+        OpenCodeComplicationService::class.java,
+        CopilotComplicationService::class.java,
+        ClosestComplicationService::class.java,
+    )
+
     private val app: Context get() = RuntimeEnvironment.getApplication()
 
     private fun window(kind: String, percent: Int, inSeconds: Long = 3_600) =
@@ -117,14 +125,7 @@ class ComplicationTest {
     @Test
     fun allFiveWithoutDataShowPlaceholder() {
         seed()
-        val classes = listOf(
-            ClaudeComplicationService::class.java,
-            CodexComplicationService::class.java,
-            OpenCodeComplicationService::class.java,
-            CopilotComplicationService::class.java,
-            ClosestComplicationService::class.java,
-        )
-        classes.forEach { cls ->
+        services.forEach { cls ->
             val service = service(cls)
             assertEquals(cls.simpleName, "--", textOf(service, ComplicationType.SHORT_TEXT))
         }
@@ -133,14 +134,7 @@ class ComplicationTest {
     @Test
     fun previewsExistForAllTypesAndServices() {
         seed()
-        val classes = listOf(
-            ClaudeComplicationService::class.java,
-            CodexComplicationService::class.java,
-            OpenCodeComplicationService::class.java,
-            CopilotComplicationService::class.java,
-            ClosestComplicationService::class.java,
-        )
-        classes.forEach { cls ->
+        services.forEach { cls ->
             val service = service(cls)
             listOf(ComplicationType.SHORT_TEXT, ComplicationType.LONG_TEXT, ComplicationType.RANGED_VALUE)
                 .forEach { type -> assertNotNull("$cls $type", service.getPreviewData(type)) }

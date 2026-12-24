@@ -3,7 +3,6 @@ package io.github.pendiego.tidemark.design
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -27,10 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 
-/** Shrinks what is being pressed, so a touch answers before its action does. */
 @Composable
 internal fun Modifier.pressScale(source: InteractionSource): Modifier {
     val pressed by source.collectIsPressedAsState()

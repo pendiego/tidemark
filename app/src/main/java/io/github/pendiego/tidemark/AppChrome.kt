@@ -14,7 +14,6 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +25,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -78,7 +76,7 @@ import io.github.pendiego.tidemark.design.bottomBarSpace
 import io.github.pendiego.tidemark.design.slidingPill
 
 internal enum class PhoneTab(@StringRes val labelRes: Int, val icon: ImageVector?) {
-    Usage(R.string.nav_usage, null), // drawn by TideIcon
+    Usage(R.string.nav_usage, null),
     Accounts(R.string.nav_accounts, AppIcons.Accounts),
     Settings(R.string.nav_settings, AppIcons.Settings),
 }
@@ -94,9 +92,8 @@ internal fun AppFrame(
     onSelect: (PhoneTab) -> Unit,
     content: @Composable (PhoneTab) -> Unit,
 ) {
-    // No bottom inset here: the content scrolls under the floating tab bar, down to the screen edge.
-    val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-    Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(insets), contentAlignment = Alignment.TopCenter) {
+    val topAndSideInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+    Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(topAndSideInsets), contentAlignment = Alignment.TopCenter) {
         Column(modifier = Modifier.widthIn(max = 600.dp).fillMaxSize()) {
             AppHeader(showRefresh = showRefresh, isRefreshing = isRefreshing, onRefresh = onRefresh)
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -167,6 +164,8 @@ private fun AppHeader(showRefresh: Boolean, isRefreshing: Boolean, onRefresh: ()
     }
 }
 
+private const val MAX_NAV_FONT_SCALE = 1.3f
+
 @Composable
 private fun BottomNav(
     selected: PhoneTab,
@@ -176,8 +175,7 @@ private fun BottomNav(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    // Larger system fonts would push the labels out of their slots.
-    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(MAX_NAV_FONT_SCALE))) {
         Surface(
             modifier = modifier
                 .navigationBarsPadding()

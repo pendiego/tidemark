@@ -2,7 +2,6 @@ package io.github.pendiego.tidemark.design
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -19,17 +18,6 @@ private fun sans(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, f
 
 private fun serif(size: Int, line: Int) = sans(size, line, FontWeight.Medium).copy(fontFamily = FontFamily.Serif)
 
-/**
- * Type roles:
- * - displayMedium: the big percentage of a window detail
- * - headlineMedium: screen title and hero verdict (serif)
- * - headlineSmall: percentage on a tank, device-login code
- * - titleLarge: account, sheet and section titles (serif)
- * - titleMedium: row titles and buttons
- * - bodyLarge: running text
- * - bodyMedium: helpers, captions, chart labels
- * - labelLarge: short values, text actions, tab labels
- */
 internal val AppTypography = Typography(
     displayMedium = sans(44, 48, FontWeight.SemiBold, "tnum"),
     headlineMedium = serif(28, 36),

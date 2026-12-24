@@ -62,6 +62,8 @@ internal fun Context.windowCaption(window: WearWindow, stale: Boolean, nowMs: Lo
 
 internal fun List<WearAccount>.slots(): List<WearAccount> = filter { it.slotted && it.hasUsage }.take(MAX_SLOTS)
 
+internal fun List<WearWindow>.headlineOrNull(): WearWindow? = takeIf { it.isNotEmpty() }?.headline()
+
 internal fun List<WearWindow>.headline(): WearWindow =
     filter { it.percent >= HIGH_USAGE_PERCENT }.maxByOrNull { it.percent } ?: first()
 

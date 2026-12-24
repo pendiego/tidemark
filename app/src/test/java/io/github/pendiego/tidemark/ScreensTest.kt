@@ -5,9 +5,7 @@ import android.provider.Settings
 import android.widget.FrameLayout
 import android.widget.RemoteViews
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable

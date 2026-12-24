@@ -17,7 +17,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,7 +44,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.pendiego.tidemark.WindowUsage
 import io.github.pendiego.tidemark.data.HIGH_USAGE_PERCENT
-import io.github.pendiego.tidemark.elapsed
 import kotlinx.coroutines.launch
 
 /** One body of water for every tank on screen: rises once, moves when usage refreshes or changes, then settles. */
@@ -125,7 +123,6 @@ internal fun TideIcon(percent: Int?, tint: Color, tide: TideMotion) {
     }
 }
 
-/** A percentage that rolls up when it grows and down when it falls; still on first appearance. */
 @Composable
 internal fun RollingPercent(percent: Int, style: TextStyle, color: Color = Ink) {
     AnimatedContent(
